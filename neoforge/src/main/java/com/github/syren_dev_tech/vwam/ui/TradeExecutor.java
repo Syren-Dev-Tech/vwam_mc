@@ -3,12 +3,14 @@ package com.github.syren_dev_tech.vwam.ui;
 import com.github.syren_dev_tech.slml.helpers.InventoryHelper;
 import com.github.syren_dev_tech.vwam.data.ProfessionTrade;
 import com.github.syren_dev_tech.vwam.data.VillageConfiguration;
+import com.github.syren_dev_tech.vwam.data.VillagerExperienceConfig;
 import com.github.syren_dev_tech.vwam.data.RegistryHandler;
 import com.github.syren_dev_tech.vwam.data.ItemRegistry;
 import com.github.syren_dev_tech.vwam.data.ItemDefinition;
 import com.github.syren_dev_tech.vwam.village.VillageManager;
 import com.github.syren_dev_tech.vwam.village.VillageReputation;
 import com.github.syren_dev_tech.vwam.village.VillageStockpile;
+import com.github.syren_dev_tech.vwam.villager.VillagerExperienceManager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
@@ -19,15 +21,14 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Executes trades between players and villagers. Handles price calculations, inventory management, and stockpile updates.
- * 
+ *
  * Now uses ItemRegistry for centralized item pricing.
  */
 public class TradeExecutor {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsTrading");
 
     /**
-     * Execute a buy trade (player buys from villager with emeralds)
-     * Villager sells 1 emerald's worth of items to player
+     * Execute a buy trade (player buys from villager with emeralds) Villager sells 1 emerald's worth of items to player
      *
      * @param player The player making the purchase
      * @param villager The villager selling
@@ -68,8 +69,7 @@ public class TradeExecutor {
 
         // Get item definition from registry
         ItemRegistry itemRegistry = RegistryHandler.getInstance().getItemRegistry();
-        ItemDefinition itemDef = itemRegistry.getItem(trade.item)
-                .orElse(null);
+        ItemDefinition itemDef = itemRegistry.getItem(trade.item).orElse(null);
 
         if (itemDef == null) {
             LOGGER.warn("Item {} not found in registry for trade with villager {}", trade.item, villager.getId());
@@ -78,24 +78,11 @@ public class TradeExecutor {
 
         // Base quantity = items that equal 1 emerald
         int baseQuantity = itemDef.getQuantityPerEmerald();
-        int baseEmeralds = 1;  // Standard unit: 1 emerald
+        int baseEmeralds = 1; // Standard unit: 1 emerald
 
-        // Calculate price multipliers
-        float supplyDemandMult = stockpile.getPriceMultiplier(trade.item, 
-                villageConfig.getDemandThreshold(), 
-                villageConfig.getSurplusThreshold(), 
-                villageConfig.getDemandPriceMultiplier(), 
-                villageConfig.getSurplusPriceMultiplier());
-
-        float repMult = 1.0f;
-        if (player.getUUID() != null) {
-            repMult = reputation.getTradeDiscountMultiplier(player.getUUID(), villageConfig.getTradeDiscountPerStep());
-        }
-
-        // Adjusted quantity = base × supply_demand_mult / reputation_mult
-        // (supply demand makes items more expensive if rare, reputation makes cheaper if liked)
-        float adjustedQuantity = baseQuantity * supplyDemandMult / repMult;
-        int quantityInt = Math.round(adjustedQuantity);
+        // Note: Reputation is a gate (checked above), not a price multiplier
+        // Supply/demand multipliers disabled for now until UI can display adjusted quantities
+        int quantityInt = baseQuantity;
         int emeraldsNeeded = baseEmeralds;
 
         // Check if player has emeralds
@@ -132,15 +119,21 @@ public class TradeExecutor {
             reputation.addReputation(player.getUUID(), villageConfig.getTradeReputationGain());
         }
 
-        LOGGER.info("Buy trade executed: {} purchased {} x{} for {} emerald(s) from {}", 
-                player.getName().getString(), trade.item, quantityInt, emeraldsNeeded, villager.getId());
+        // Award experience to villager
+        VillagerExperienceConfig expConfig = RegistryHandler.getVillagerExperienceConfig();
+        VillagerExperienceManager experienceManager = new VillagerExperienceManager(villager);
+        int levelsGained = experienceManager.addExperience(expConfig.getXpPerTrade());
+        if (levelsGained > 0) {
+            LOGGER.info("Villager {} leveled up {} levels to level {} from buy trade", villager.getId(), levelsGained, experienceManager.getLevel());
+        }
+
+        LOGGER.debug("Buy trade executed: {} purchased {} x{} for {} emerald(s) from {}", player.getName().getString(), trade.item, quantityInt, emeraldsNeeded, villager.getId());
 
         return null; // Success
     }
 
     /**
-     * Execute a sell trade (player sells to villager)
-     * Player gives items, villager gives 1 emerald per standard unit
+     * Execute a sell trade (player sells to villager) Player gives items, villager gives 1 emerald per standard unit
      *
      * @param player The player making the sale
      * @param villager The villager buying
@@ -181,8 +174,7 @@ public class TradeExecutor {
 
         // Get item definition from registry
         ItemRegistry itemRegistry = RegistryHandler.getInstance().getItemRegistry();
-        ItemDefinition itemDef = itemRegistry.getItem(trade.item)
-                .orElse(null);
+        ItemDefinition itemDef = itemRegistry.getItem(trade.item).orElse(null);
 
         if (itemDef == null) {
             LOGGER.warn("Item {} not found in registry for trade with villager {}", trade.item, villager.getId());
@@ -191,24 +183,11 @@ public class TradeExecutor {
 
         // Base quantity = items that equal 1 emerald
         int baseQuantity = itemDef.getQuantityPerEmerald();
-        int baseEmeralds = 1;  // Standard unit: 1 emerald
+        int baseEmeralds = 1; // Standard unit: 1 emerald
 
-        // Calculate price multipliers
-        float supplyDemandMult = stockpile.getPriceMultiplier(trade.item, 
-                villageConfig.getDemandThreshold(), 
-                villageConfig.getSurplusThreshold(), 
-                villageConfig.getDemandPriceMultiplier(), 
-                villageConfig.getSurplusPriceMultiplier());
-
-        float repMult = 1.0f;
-        if (player.getUUID() != null) {
-            repMult = reputation.getTradeDiscountMultiplier(player.getUUID(), villageConfig.getTradeDiscountPerStep());
-        }
-
-        // Adjusted quantity = base / supply_demand_mult * reputation_mult
-        // (if rare, villager wants less; if player is liked, villager generous)
-        float adjustedQuantity = baseQuantity / supplyDemandMult * repMult;
-        int quantityInt = Math.round(adjustedQuantity);
+        // Note: Reputation is a gate (checked above), not a price multiplier
+        // Supply/demand multipliers disabled for now until UI can display adjusted quantities
+        int quantityInt = baseQuantity;
         int emeraldsOffered = baseEmeralds;
 
         // Check if player has items
@@ -241,8 +220,15 @@ public class TradeExecutor {
             reputation.addReputation(player.getUUID(), villageConfig.getTradeReputationGain());
         }
 
-        LOGGER.info("Sell trade executed: {} sold {} x{} for {} emerald(s) to {}", 
-                player.getName().getString(), trade.item, quantityInt, emeraldsOffered, villager.getId());
+        // Award experience to villager
+        VillagerExperienceConfig expConfig = RegistryHandler.getVillagerExperienceConfig();
+        VillagerExperienceManager experienceManager = new VillagerExperienceManager(villager);
+        int levelsGained = experienceManager.addExperience(expConfig.getXpPerTrade());
+        if (levelsGained > 0) {
+            LOGGER.info("Villager {} leveled up {} levels to level {} from sell trade", villager.getId(), levelsGained, experienceManager.getLevel());
+        }
+
+        LOGGER.debug("Sell trade executed: {} sold {} x{} for {} emerald(s) to {}", player.getName().getString(), trade.item, quantityInt, emeraldsOffered, villager.getId());
 
         return null; // Success
     }
@@ -259,25 +245,17 @@ public class TradeExecutor {
     public static String getTradeDisplayText(ProfessionTrade.Trade trade, Player player, float supplyDemandMult, float repMult) {
         // Get item definition from registry
         ItemRegistry itemRegistry = RegistryHandler.getInstance().getItemRegistry();
-        ItemDefinition itemDef = itemRegistry.getItem(trade.item)
-                .orElse(null);
+        ItemDefinition itemDef = itemRegistry.getItem(trade.item).orElse(null);
 
         if (itemDef == null) {
             return "Unknown item";
         }
 
         int baseQuantity = itemDef.getQuantityPerEmerald();
-
-        // Calculate adjusted quantities
-        float itemsNeeded = baseQuantity * supplyDemandMult / repMult;
-        int itemsNeededInt = Math.round(itemsNeeded);
-
-        if (itemsNeeded != baseQuantity) {
-            // Price is different from base
-            return String.format("§e%d x %s §7← 1 emerald §8(base: %d)", itemsNeededInt, trade.item, baseQuantity);
-        } else {
-            return String.format("%d x %s ← 1 emerald", itemsNeededInt, trade.item);
-        }
+        
+        // Note: Reputation is a gate, not a price multiplier
+        // Supply/demand multipliers disabled for now
+        return String.format("%d x %s ← 1 emerald", baseQuantity, trade.item);
     }
 
     /**
@@ -286,6 +264,6 @@ public class TradeExecutor {
     private static net.minecraft.world.item.Item getItemFromId(String itemId) {
         // This is a simplified version - in production you'd use Minecraft's item registry
         // For now, return a placeholder
-        return Items.WHEAT;  // TODO: Implement proper item lookup
+        return Items.WHEAT; // TODO: Implement proper item lookup
     }
 }

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<part id="villager_services_screen" width="100%" height="100%" display="flex" flex="column"
+    xmlns="https://syren-dev-tech.com/slml"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://syren-dev-tech.com/slml https://raw.githubusercontent.com/Syren-Dev-Tech/slml/refs/heads/main/schema/layout-schema.xsd"
+>
+    <!-- Datasource for services -->
+    <datasource id="available_services" path="vwam:lists/services.json" format="json-array" cache="false" />
+
+    <!-- Header section -->
+    <part id="header" width="100%" height="auto" display="flex" flex="row" justify-content="space-between" align-items="center" style="padding:4">
+        <text id="villager_name_text" flex-grow="1" style="color:#FFFFFF;fontSize:12">{{villager_name}}</text>
+        <text id="profession_text" flex-grow="1" style="color:#CCCCCC;fontSize:10">{{profession}} - {{profession_level}}</text>
+    </part>
+
+    <!-- Reputation info bar -->
+    <part id="reputation_info" width="100%" height="auto" display="flex" flex="row" justify-content="space-between" align-items="center" style="backgroundColor:#7A6355;borderColor:#5C4C3C;padding:4">
+        <text id="reputation_text" flex-grow="1" style="color:#FFD700;fontSize:11">Reputation: {{reputation}}</text>
+        <text id="services_title" flex-grow="1" style="color:#CCCCCC;fontSize:10;text-align:right">Available Services</text>
+    </part>
+
+    <!-- Services list container -->
+    <part id="services_container" width="100%" height="auto" display="flex" flex="column" flex-grow="1" gap="8" style="padding:8;overflow:auto">
+        <repeated datasource="available_services">
+            <layout>vwam:ui/service_item</layout>
+        </repeated>
+    </part>
+
+    <!-- Footer section -->
+    <part id="footer" width="100%" height="auto" display="flex" flex="row" justify-content="space-between" align-items="center" style="padding:4">
+        <text id="status_message_text" flex-grow="1" style="color:#FFD700;fontSize:10">{{status_message}}</text>
+        <button id="back_button" width="auto" vanilla="true">Back</button>
+    </part>
+</part>

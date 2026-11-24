@@ -21,15 +21,7 @@ import java.util.Set;
 /**
  * Validates whether a workstation meets all workshop requirements.
  *
- * Workshop requirements (8 rules):
- * 1. Accessible workstation available (vanilla requirement)
- * 2. 3+ "support" workstations available (crafting tables, furnaces, campfires)
- * 3. Nearby storage available (chests, barrels)
- * 4. Distance from workstation to support stations < 9 blocks
- * 5. Distance from workstation to storage < 9 blocks
- * 6. 3x3 area of free space around workstation (1 block radius)
- * 7. All spots in 3x3 area have light level > 9
- * 8. No identical workstation within 9 blocks
+ * Workshop requirements (8 rules): 1. Accessible workstation available (vanilla requirement) 2. 3+ "support" workstations available (crafting tables, furnaces, campfires) 3. Nearby storage available (chests, barrels) 4. Distance from workstation to support stations < 9 blocks 5. Distance from workstation to storage < 9 blocks 6. 3x3 area of free space around workstation (1 block radius) 7. All spots in 3x3 area have light level > 9 8. No identical workstation within 9 blocks
  */
 public class WorkshopValidator {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsValidator");
@@ -53,11 +45,7 @@ public class WorkshopValidator {
     /**
      * Validate a complete workshop
      */
-    public static WorkshopValidationResult validateWorkshop(
-            Level level,
-            BlockPos workstationPos,
-            Block workstationType
-    ) {
+    public static WorkshopValidationResult validateWorkshop(Level level, BlockPos workstationPos, Block workstationType) {
         List<String> failureReasons = new ArrayList<>();
 
         // Rule 1: Workstation is accessible (basic check - already has a workstation)
@@ -75,32 +63,21 @@ public class WorkshopValidator {
         // Rule 7: Check light levels in 3x3 area (do this early as it's a disqualifier)
         List<BlockPos> darkBlocks = checkLighting(level, workstationPos);
         if (!darkBlocks.isEmpty()) {
-            failureReasons.add(String.format(
-                    "Insufficient lighting: %d blocks have light level <= %d",
-                    darkBlocks.size(),
-                    MIN_LIGHT_LEVEL
-            ));
+            failureReasons.add(String.format("Insufficient lighting: %d blocks have light level <= %d", darkBlocks.size(), MIN_LIGHT_LEVEL));
             return new WorkshopValidationResult(false, workstationPos, failureReasons);
         }
 
         // Rule 6: Check for 3x3 free space around workstation
         List<BlockPos> blockedSpaces = checkFreeSpace(level, workstationPos);
         if (!blockedSpaces.isEmpty()) {
-            failureReasons.add(String.format(
-                    "Insufficient free space: %d blocks are occupied in the 3x3 area",
-                    blockedSpaces.size()
-            ));
+            failureReasons.add(String.format("Insufficient free space: %d blocks are occupied in the 3x3 area", blockedSpaces.size()));
             return new WorkshopValidationResult(false, workstationPos, failureReasons);
         }
 
         // Rule 2 & 4: Find support stations
         List<BlockPos> supportStations = findSupportStations(level, workstationPos);
         if (supportStations.size() < MIN_SUPPORT_STATIONS) {
-            failureReasons.add(String.format(
-                    "Insufficient support stations: found %d, need %d (crafting tables, furnaces, campfires)",
-                    supportStations.size(),
-                    MIN_SUPPORT_STATIONS
-            ));
+            failureReasons.add(String.format("Insufficient support stations: found %d, need %d (crafting tables, furnaces, campfires)", supportStations.size(), MIN_SUPPORT_STATIONS));
             return new WorkshopValidationResult(false, workstationPos, failureReasons);
         }
 
@@ -114,44 +91,22 @@ public class WorkshopValidator {
         // Rule 8: Check for duplicate workstations
         List<BlockPos> duplicates = findDuplicateWorkstations(level, workstationPos, workstationType);
         if (!duplicates.isEmpty()) {
-            failureReasons.add(String.format(
-                    "Duplicate workstations found within %d blocks: %d conflicts",
-                    WORKSTATION_CONFLICT_DISTANCE,
-                    duplicates.size()
-            ));
+            failureReasons.add(String.format("Duplicate workstations found within %d blocks: %d conflicts", WORKSTATION_CONFLICT_DISTANCE, duplicates.size()));
             return new WorkshopValidationResult(false, workstationPos, failureReasons);
         }
 
         // All checks passed - calculate quality and beauty
-        WorkshopValidationResult.WorkshopQuality quality = WorkshopQualityCalculator.calculateQuality(
-                supportStations,
-                workstationPos
-        );
+        WorkshopValidationResult.WorkshopQuality quality = WorkshopQualityCalculator.calculateQuality(supportStations, workstationPos);
 
         float beautyScore = WorkshopBeautyCalculator.calculateBeautyScore(level, workstationPos);
 
-        LOGGER.info(
-                "Workshop validated at {}: quality={}, beauty={}, support={}, storage={}",
-                workstationPos,
-                quality,
-                beautyScore,
-                supportStations.size(),
-                storageBlocks.size()
-        );
+        LOGGER.debug("Workshop validated at {}: quality={}, beauty={}, support={}, storage={}", workstationPos, quality, beautyScore, supportStations.size(), storageBlocks.size());
 
-        return new WorkshopValidationResult(
-                true,
-                workstationPos,
-                quality,
-                beautyScore,
-                supportStations,
-                storageBlocks
-        );
+        return new WorkshopValidationResult(true, workstationPos, quality, beautyScore, supportStations, storageBlocks);
     }
 
     /**
-     * Rule 7: Check lighting levels in 3x3 area around workstation
-     * Returns list of blocks with insufficient light
+     * Rule 7: Check lighting levels in 3x3 area around workstation Returns list of blocks with insufficient light
      */
     private static List<BlockPos> checkLighting(Level level, BlockPos workstationPos) {
         List<BlockPos> darkBlocks = new ArrayList<>();
@@ -171,15 +126,13 @@ public class WorkshopValidator {
     }
 
     /**
-     * Rule 6: Check for free space in 3x3 area around workstation
-     * The workstation itself can be occupied, but the surrounding area should be free
-     * Returns list of occupied blocks
+     * Rule 6: Check for free space in 3x3 area around workstation The workstation itself can be occupied, but the surrounding area should be free Returns list of occupied blocks
      */
     private static List<BlockPos> checkFreeSpace(Level level, BlockPos workstationPos) {
         List<BlockPos> blockedSpaces = new ArrayList<>();
 
         for (int x = -1; x <= 1; x++) {
-            for (int y = 0; y <= 1; y++) {  // Check above and at workstation level
+            for (int y = 0; y <= 1; y++) { // Check above and at workstation level
                 for (int z = -1; z <= 1; z++) {
                     // Skip the workstation block itself
                     if (x == 0 && y == 0 && z == 0) {
@@ -188,7 +141,7 @@ public class WorkshopValidator {
 
                     BlockPos checkPos = workstationPos.offset(x, y, z);
                     Block block = level.getBlockState(checkPos).getBlock();
-                    
+
                     // Check if block is solid (not replaceable blocks like tall grass, flowers, etc.)
                     if (isSolidBlock(block)) {
                         blockedSpaces.add(checkPos);
@@ -206,7 +159,7 @@ public class WorkshopValidator {
     private static boolean isSolidBlock(Block block) {
         // Check if it's air or carpet (known passable blocks)
         if (block == Blocks.AIR || block instanceof CarpetBlock) {
-            return false;  // Not solid
+            return false; // Not solid
         }
         // All other blocks are considered solid for our purposes
         return true;
@@ -272,11 +225,7 @@ public class WorkshopValidator {
     /**
      * Rule 8: Find duplicate workstations of the same type within range
      */
-    private static List<BlockPos> findDuplicateWorkstations(
-            Level level,
-            BlockPos workstationPos,
-            Block workstationType
-    ) {
+    private static List<BlockPos> findDuplicateWorkstations(Level level, BlockPos workstationPos, Block workstationType) {
         List<BlockPos> duplicates = new ArrayList<>();
 
         // Search in a cube around the workstation
@@ -309,16 +258,13 @@ public class WorkshopValidator {
      * Check if a block is a support block (crafting table, furnace, campfire)
      */
     private static boolean isSupportBlock(Block block) {
-        return block instanceof CraftingTableBlock ||
-                block instanceof FurnaceBlock ||
-                block instanceof CampfireBlock;
+        return block instanceof CraftingTableBlock || block instanceof FurnaceBlock || block instanceof CampfireBlock;
     }
 
     /**
      * Check if a block is a storage block (chest, barrel, double chest)
      */
     private static boolean isStorageBlock(Block block) {
-        return block instanceof ChestBlock ||
-                block instanceof BarrelBlock;
+        return block instanceof ChestBlock || block instanceof BarrelBlock;
     }
 }

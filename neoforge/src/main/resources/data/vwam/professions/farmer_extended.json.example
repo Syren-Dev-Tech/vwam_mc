@@ -1,0 +1,52 @@
+{
+  "profession": "farmer",
+  "display_name": "Farmer",
+  "experience_progression": {
+    "description": "EXTENDED EXAMPLE: XP thresholds supporting levels beyond vanilla's 5. Using exponential growth with 25% increase per level after Master.",
+    "level_1": {
+      "xp_required": 0,
+      "display_name": "Novice"
+    },
+    "level_2": {
+      "xp_required": 10,
+      "display_name": "Apprentice"
+    },
+    "level_3": {
+      "xp_required": 70,
+      "display_name": "Journeyman"
+    },
+    "level_4": {
+      "xp_required": 150,
+      "display_name": "Expert"
+    },
+    "level_5": {
+      "xp_required": 250,
+      "display_name": "Master"
+    },
+    "level_6": {
+      "xp_required": 350,
+      "display_name": "Legendary",
+      "note": "100 XP more than level 5 (25% increase from level 5 delta)"
+    },
+    "level_7": {
+      "xp_required": 475,
+      "display_name": "Mythic",
+      "note": "125 XP more (25% increase)"
+    },
+    "level_8": {
+      "xp_required": 631,
+      "display_name": "Divine",
+      "note": "156 XP more (25% increase, rounded)"
+    },
+    "level_9": {
+      "xp_required": 825,
+      "display_name": "Eternal",
+      "note": "194 XP more (25% increase, rounded)"
+    },
+    "level_10": {
+      "xp_required": 1081,
+      "display_name": "Transcendent",
+      "note": "256 XP more (25% increase, rounded)"
+    }
+  }
+}

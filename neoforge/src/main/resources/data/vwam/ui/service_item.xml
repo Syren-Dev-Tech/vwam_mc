@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<part id="service_item" width="100%" height="auto" display="flex" flex="column" gap="4" style="backgroundColor:#5A4A3AAA;borderColor:#8B7355;borderWidth:1;padding:8;borderRadius:4"
+    xmlns="https://syren-dev-tech.com/slml"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://syren-dev-tech.com/slml https://raw.githubusercontent.com/Syren-Dev-Tech/slml/refs/heads/main/schema/layout-schema.xsd"
+>
+    <!-- Service name and type -->
+    <part id="service_header" width="100%" height="auto" display="flex" flex="row" justify-content="space-between" align-items="center">
+        <text id="service_name" flex-grow="1" style="color:#FFD700;fontSize:11;fontWeight:bold">{{service_display}}</text>
+    </part>
+
+    <!-- Service description -->
+    <part id="service_description" width="100%" height="auto">
+        <text id="description_text" width="100%" height="auto" style="color:#CCCCCC;fontSize:9;fontStyle:italic">{{service_description}}</text>
+    </part>
+
+    <!-- Service details row -->
+    <part id="service_details" width="100%" height="auto" display="flex" flex="row" justify-content="space-between" gap="8">
+        <!-- Reputation requirement -->
+        <part id="reputation_requirement" width="auto" height="auto" display="flex" flex="column" align-items="flex-start" gap="2">
+            <text id="rep_label" width="auto" height="auto" style="color:#FFFFFF;fontSize:8">Reputation</text>
+            <text id="rep_value" width="auto" height="auto" style="color:#FFD700;fontSize:9;fontWeight:bold">{{min_reputation}}</text>
+        </part>
+
+        <!-- Cooldown -->
+        <part id="cooldown_info" width="auto" height="auto" display="flex" flex="column" align-items="flex-end" gap="2">
+            <text id="cooldown_label" width="auto" height="auto" style="color:#FFFFFF;fontSize:8">Cooldown</text>
+            <text id="cooldown_value" width="auto" height="auto" style="color:#FFD700;fontSize:9;fontWeight:bold">{{cooldown_text}}</text>
+        </part>
+    </part>
+
+    <!-- Use service button -->
+    <part id="button_section" width="100%" height="auto" display="flex" flex="column" align-items="center">
+        <button id="use_service_btn" width="80%" height="24" vanilla="true" style="fontSize:9;padding:2 4">Use Service</button>
+    </part>
+</part>

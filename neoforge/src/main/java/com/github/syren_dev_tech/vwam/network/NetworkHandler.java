@@ -19,8 +19,8 @@ public class NetworkHandler {
 
     @SubscribeEvent
     public static void register(final RegisterPayloadHandlersEvent event) {
-        LOGGER.info("Registering network packets");
-        
+        LOGGER.debug("Registering network packets");
+
         // Create a StreamCodec for CompoundTag
         StreamCodec<RegistryFriendlyByteBuf, CompoundTag> nbtCodec = new StreamCodec<RegistryFriendlyByteBuf, CompoundTag>() {
             @Override
@@ -33,7 +33,7 @@ public class NetworkHandler {
                 return buf.readNbt();
             }
         };
-        
+
         // Create a StreamCodec for String
         StreamCodec<RegistryFriendlyByteBuf, String> stringCodec = new StreamCodec<RegistryFriendlyByteBuf, String>() {
             @Override
@@ -46,51 +46,34 @@ public class NetworkHandler {
                 return buf.readUtf(32767);
             }
         };
-        
+
         // Register OpenVillagerTradeScreenPacket
-        StreamCodec<RegistryFriendlyByteBuf, OpenVillagerTradeScreenPacket> codec = 
-            StreamCodec.composite(
-                ByteBufCodecs.INT,
-                (packet) -> packet.villagerEntityId,
-                ResourceLocation.STREAM_CODEC,
-                (packet) -> packet.villageId,
-                stringCodec,
-                (packet) -> packet.villageName,
-                ByteBufCodecs.INT,
-                (packet) -> packet.villagerLevel,
-                ResourceLocation.STREAM_CODEC,
-                (packet) -> packet.professionId,
-                nbtCodec,
-                (packet) -> packet.stockpileData,
-                OpenVillagerTradeScreenPacket::new
-            );
-        
+        StreamCodec<RegistryFriendlyByteBuf, OpenVillagerTradeScreenPacket> codec = StreamCodec.composite(ByteBufCodecs.INT, (packet) -> packet.villagerEntityId, ResourceLocation.STREAM_CODEC, (packet) -> packet.villageId, stringCodec, (packet) -> packet.villageName, ByteBufCodecs.INT, (packet) -> packet.villagerLevel, ResourceLocation.STREAM_CODEC, (packet) -> packet.professionId, nbtCodec, (packet) -> packet.stockpileData, OpenVillagerTradeScreenPacket::new);
+
         var type = new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<OpenVillagerTradeScreenPacket>(OpenVillagerTradeScreenPacket.ID);
-        
-        event.registrar(OpenVillagerTradeScreenPacket.ID.toString())
-            .playToClient(
-                type,
-                codec,
-                (IPayloadHandler<OpenVillagerTradeScreenPacket>) OpenVillagerTradeScreenPacket::handle
-            );
-        
+
+        event.registrar(OpenVillagerTradeScreenPacket.ID.toString()).playToClient(type, codec, (IPayloadHandler<OpenVillagerTradeScreenPacket>) OpenVillagerTradeScreenPacket::handle);
+
         // Register CloseVillagerTradeScreenPacket
-        StreamCodec<RegistryFriendlyByteBuf, CloseVillagerTradeScreenPacket> closeCodec = 
-            StreamCodec.composite(
-                ByteBufCodecs.INT,
-                (packet) -> packet.villagerEntityId,
-                CloseVillagerTradeScreenPacket::new
-            );
-        
+        StreamCodec<RegistryFriendlyByteBuf, CloseVillagerTradeScreenPacket> closeCodec = StreamCodec.composite(ByteBufCodecs.INT, (packet) -> packet.villagerEntityId, CloseVillagerTradeScreenPacket::new);
+
         var closeType = new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<CloseVillagerTradeScreenPacket>(CloseVillagerTradeScreenPacket.ID);
-        
-        event.registrar(CloseVillagerTradeScreenPacket.ID.toString())
-            .playToServer(
-                closeType,
-                closeCodec,
-                (IPayloadHandler<CloseVillagerTradeScreenPacket>) CloseVillagerTradeScreenPacket::handle
-            );
-        
-        LOGGER.info("Registered all network packets");
+
+        event.registrar(CloseVillagerTradeScreenPacket.ID.toString()).playToServer(closeType, closeCodec, (IPayloadHandler<CloseVillagerTradeScreenPacket>) CloseVillagerTradeScreenPacket::handle);
+
+        // Register ExecuteTradePacket
+        StreamCodec<RegistryFriendlyByteBuf, ExecuteTradePacket> tradeCodec = StreamCodec.composite(
+            ByteBufCodecs.INT, (packet) -> packet.villagerEntityId,
+            stringCodec, (packet) -> packet.tradeItem,
+            ByteBufCodecs.BOOL, (packet) -> packet.isBuyTrade,
+            ResourceLocation.STREAM_CODEC, (packet) -> packet.villageId,
+            ExecuteTradePacket::new
+        );
+
+        var tradeType = new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<ExecuteTradePacket>(ExecuteTradePacket.ID);
+
+        event.registrar(ExecuteTradePacket.ID.toString()).playToServer(tradeType, tradeCodec, (IPayloadHandler<ExecuteTradePacket>) ExecuteTradePacket::handle);
+
+        LOGGER.debug("Registered all network packets");
     }
 }

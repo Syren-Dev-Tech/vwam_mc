@@ -1,0 +1,13 @@
+{
+  "description": "Global villager leveling algorithm - defines the formula for XP calculation",
+  "algorithm": {
+    "type": "exponential",
+    "base_xp": 100,
+    "exponent": 1.5,
+    "note": "Formula: xp_requirement_for_level_N = base_xp * (N - 1) ^ exponent"
+  },
+  "scaling": {
+    "supports_extended_levels": true,
+    "note": "Individual professions define their own XP thresholds per level"
+  }
+}

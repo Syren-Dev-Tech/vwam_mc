@@ -3,7 +3,7 @@ package com.github.syren_dev_tech.vwam.network;
 import com.github.syren_dev_tech.vwam.data.ProfessionTrade;
 import com.github.syren_dev_tech.vwam.data.RegistryHandler;
 import com.github.syren_dev_tech.vwam.data.VillageConfiguration;
-import com.github.syren_dev_tech.vwam.ui.VillagerTradeScreen;
+import com.github.syren_dev_tech.vwam.ui.VillagerInteractionDialog;
 import com.github.syren_dev_tech.vwam.village.VillageManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
@@ -20,8 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Packet sent from server to client to open the villager trade screen
- * Includes profession, trades, village name, and village stockpile data
+ * Packet sent from server to client to open the villager interaction dialog Includes profession, trades, village name, and village stockpile data
  */
 public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsNetwork");
@@ -29,13 +28,12 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
 
     public final int villagerEntityId;
     public final ResourceLocation villageId;
-    public final String villageName;  // Human-friendly village name
+    public final String villageName; // Human-friendly village name
     public final int villagerLevel;
     public final ResourceLocation professionId;
     public final CompoundTag stockpileData; // Item -> quantity mapping
 
-    public OpenVillagerTradeScreenPacket(int villagerEntityId, ResourceLocation villageId, String villageName, 
-                                         int villagerLevel, ResourceLocation professionId, CompoundTag stockpileData) {
+    public OpenVillagerTradeScreenPacket(int villagerEntityId, ResourceLocation villageId, String villageName, int villagerLevel, ResourceLocation professionId, CompoundTag stockpileData) {
         this.villagerEntityId = villagerEntityId;
         this.villageId = villageId;
         this.villageName = villageName;
@@ -71,8 +69,7 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
 
     public static void handle(OpenVillagerTradeScreenPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
-            LOGGER.info("Client received OpenVillagerTradeScreen packet for villager {} (profession: {}, village: {})", 
-                packet.villagerEntityId, packet.professionId, packet.villageName);
+            LOGGER.debug("Client received OpenVillagerInteractionDialog packet for villager {} (profession: {}, village: {})", packet.villagerEntityId, packet.professionId, packet.villageName);
 
             // Get the villager entity on client side
             Minecraft minecraft = Minecraft.getInstance();
@@ -88,39 +85,36 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
             }
 
             // Get the profession trades from registry
-            ProfessionTrade professionTrade = RegistryHandler.getInstance().getProfessionTrade(packet.professionId, packet.villagerLevel)
-                .orElse(new ProfessionTrade(packet.professionId, packet.villagerLevel, new ProfessionTrade.Trade[0], new ProfessionTrade.ServiceOption[0]));
+            ProfessionTrade professionTrade = RegistryHandler.getInstance().getProfessionTrade(packet.professionId, packet.villagerLevel).orElse(new ProfessionTrade(packet.professionId, packet.villagerLevel, new ProfessionTrade.Trade[0], new ProfessionTrade.ServiceOption[0]));
 
             VillageConfiguration villageConfig = RegistryHandler.getInstance().getVillageConfiguration(packet.villageId).orElse(null);
 
             // If no config found, create a default one
             if (villageConfig == null) {
-                LOGGER.info("No village configuration found for {}, creating default", packet.villageId);
-                villageConfig = new com.github.syren_dev_tech.vwam.data.VillageConfiguration(
-                    packet.villageId, 
-                    packet.villageName,  // Use the village name from packet
-                    64,    // baseStockAmount
-                    0.25f, // demandThreshold
-                    0.75f, // surplusThreshold
-                    1.5f,  // demandPriceMultiplier
-                    0.5f,  // surplusPriceMultiplier
-                    0.0f,  // initialReputation
-                    1.0f,  // maxReputation
-                    -1.0f, // minReputation
-                    0.05f, // tradeReputationGain
-                    -0.5f, // hostileThreshold
-                    0.5f,  // friendlyThreshold
-                    0.1f,  // tradeDiscountPerStep
-                    2.0f,  // heroBuffMultiplier
-                    24     // heroBuffDurationHours
+                LOGGER.debug("No village configuration found for {}, creating default", packet.villageId);
+                villageConfig = new com.github.syren_dev_tech.vwam.data.VillageConfiguration(packet.villageId, packet.villageName, // Use the village name from packet
+                        64, // baseStockAmount
+                        0.25f, // demandThreshold
+                        0.75f, // surplusThreshold
+                        1.5f, // demandPriceMultiplier
+                        0.5f, // surplusPriceMultiplier
+                        0.0f, // initialReputation
+                        1.0f, // maxReputation
+                        -1.0f, // minReputation
+                        0.05f, // tradeReputationGain
+                        -0.5f, // hostileThreshold
+                        0.5f, // friendlyThreshold
+                        0.1f, // tradeDiscountPerStep
+                        2.0f, // heroBuffMultiplier
+                        24 // heroBuffDurationHours
                 );
             }
 
             VillageManager villageManager = RegistryHandler.getVillageManager();
 
-            // Open the screen
+            // Open the interaction dialog
             if (minecraft.player != null) {
-                minecraft.setScreen(new VillagerTradeScreen(minecraft.player, villager, professionTrade, villageManager, villageConfig, packet.villageId));
+                minecraft.setScreen(new VillagerInteractionDialog(minecraft.player, villager, professionTrade, villageManager, villageConfig, packet.villageId));
             }
         });
     }

@@ -11,8 +11,7 @@ import org.slf4j.LoggerFactory;
 import java.util.UUID;
 
 /**
- * Manages workshop state and bindings for villagers.
- * Stores workshop validation results and tracks villager assignments.
+ * Manages workshop state and bindings for villagers. Stores workshop validation results and tracks villager assignments.
  */
 public class WorkshopState {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsState");
@@ -34,7 +33,7 @@ public class WorkshopState {
     private long lastValidationTime;
 
     // Validation cooldown - don't re-validate more than once per day
-    private static final long VALIDATION_COOLDOWN_MS = 24 * 60 * 60 * 1000;  // 24 hours
+    private static final long VALIDATION_COOLDOWN_MS = 24 * 60 * 60 * 1000; // 24 hours
 
     public WorkshopState(Villager villager) {
         this.villager = villager;
@@ -54,11 +53,9 @@ public class WorkshopState {
         saveToNBT();
 
         if (result.isValid()) {
-            LOGGER.info("Villager {} workshop validated: quality={}, beauty={}",
-                    villager.getId(), result.getQuality(), result.getBeautyScore());
+            LOGGER.debug("Villager {} workshop validated: quality={}, beauty={}", villager.getId(), result.getQuality(), result.getBeautyScore());
         } else {
-            LOGGER.info("Villager {} workshop validation failed: {}",
-                    villager.getId(), result.getFailureReasons());
+            LOGGER.debug("Villager {} workshop validation failed: {}", villager.getId(), result.getFailureReasons());
         }
     }
 
@@ -88,7 +85,7 @@ public class WorkshopState {
      */
     public float getQualityMultiplier() {
         if (!canWorkToday || lastValidation == null) {
-            return 1.0f;  // Default to normal
+            return 1.0f; // Default to normal
         }
         return lastValidation.getQualityMultiplier();
     }
@@ -161,8 +158,7 @@ public class WorkshopState {
             this.workshopPosition = new BlockPos(x, y, z);
         }
 
-        LOGGER.debug("Loaded workshop state for villager {}: canWork={}, position={}",
-                villager.getId(), canWorkToday, workshopPosition);
+        LOGGER.debug("Loaded workshop state for villager {}: canWork={}, position={}", villager.getId(), canWorkToday, workshopPosition);
     }
 
     /**
@@ -178,12 +174,6 @@ public class WorkshopState {
 
     @Override
     public String toString() {
-        return String.format(
-                "WorkshopState{villager=%d, canWork=%s, position=%s, quality=%s}",
-                villager.getId(),
-                canWorkToday,
-                workshopPosition,
-                lastValidation != null ? lastValidation.getQuality() : "NONE"
-        );
+        return String.format("WorkshopState{villager=%d, canWork=%s, position=%s, quality=%s}", villager.getId(), canWorkToday, workshopPosition, lastValidation != null ? lastValidation.getQuality() : "NONE");
     }
 }

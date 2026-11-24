@@ -8,6 +8,7 @@ import com.github.syren_dev_tech.vwam.village.VillageManager;
 public class RegistryHandler {
     private static final CustomRegistryManager CUSTOM_REGISTRY = new CustomRegistryManager();
     private static VillageManager villageManager = null;
+    private static VillagerExperienceConfig villagerExperienceConfig = null;
 
     private RegistryHandler() {
     }
@@ -25,5 +26,22 @@ public class RegistryHandler {
 
     public static void setVillageManager(VillageManager manager) {
         villageManager = manager;
+    }
+    
+    /**
+     * Get the villager experience configuration (loads default if not set)
+     */
+    public static VillagerExperienceConfig getVillagerExperienceConfig() {
+        if (villagerExperienceConfig == null) {
+            villagerExperienceConfig = new VillagerExperienceConfig();
+        }
+        return villagerExperienceConfig;
+    }
+    
+    /**
+     * Set a custom villager experience configuration (typically loaded from data packs)
+     */
+    public static void setVillagerExperienceConfig(VillagerExperienceConfig config) {
+        villagerExperienceConfig = config;
     }
 }

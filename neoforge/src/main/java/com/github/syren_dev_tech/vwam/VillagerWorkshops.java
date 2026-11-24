@@ -23,7 +23,7 @@ public class VillagerWorkshops {
     private static final Logger LOGGER = LoggerFactory.getLogger(MODID);
 
     public VillagerWorkshops(IEventBus modEventBus) {
-        LOGGER.info("Initializing Villager Workshops!");
+        LOGGER.debug("Initializing Villager Workshops!");
 
         // Register network packets
         modEventBus.addListener(NetworkHandler::register);
@@ -44,7 +44,7 @@ public class VillagerWorkshops {
      * Setup client-side event handlers This is called during mod load time
      */
     private void setupClient(FMLClientSetupEvent event) {
-        LOGGER.info("Setting up client-side event handlers");
+        LOGGER.debug("Setting up client-side event handlers");
         NeoForge.EVENT_BUS.register(new VillagerHUDRenderer());
     }
 
@@ -54,7 +54,7 @@ public class VillagerWorkshops {
     @SubscribeEvent
     public void onServerStarted(ServerStartedEvent event) {
         if (event.getServer() != null) {
-            LOGGER.info("Server started, loading custom professions and workstations...");
+            LOGGER.debug("Server started, loading custom professions and workstations...");
             RegistryHandler.getInstance().loadDataPacks(event.getServer().getResourceManager());
         }
     }

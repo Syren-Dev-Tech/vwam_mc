@@ -14,8 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Central manager for workshop validation and villager workshop bindings.
- * Handles daily validation checks and maintains workshop state for all villagers.
+ * Central manager for workshop validation and villager workshop bindings. Handles daily validation checks and maintains workshop state for all villagers.
  */
 public class WorkshopManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsManager");
@@ -36,14 +35,13 @@ public class WorkshopManager {
     }
 
     /**
-     * Validate a villager's workshop on the given level
-     * This should be called once per day per villager
+     * Validate a villager's workshop on the given level This should be called once per day per villager
      */
     public WorkshopValidationResult validateVillagerWorkshop(Villager villager, Level level) {
         // Get villager's workstation type from profession
         // For now, we'll use a default fallback and let the workstation be discovered
         Block workstationBlock = getDefaultWorkstationForProfession(villager);
-        
+
         if (workstationBlock == null || workstationBlock == Blocks.AIR) {
             return createInvalidResult(villager.blockPosition(), "No workstation type defined for profession");
         }
@@ -65,8 +63,7 @@ public class WorkshopManager {
     }
 
     /**
-     * Validate a villager's current workshop at their position
-     * This is called when the villager first tries to work each day
+     * Validate a villager's current workshop at their position This is called when the villager first tries to work each day
      */
     public WorkshopValidationResult validateCurrentWorkshop(Villager villager) {
         Level level = villager.level();
@@ -77,8 +74,7 @@ public class WorkshopManager {
     }
 
     /**
-     * Quick validation check - only checks critical conditions
-     * Used for runtime checks without full validation
+     * Quick validation check - only checks critical conditions Used for runtime checks without full validation
      */
     public boolean canVillagerWork(Villager villager) {
         WorkshopState state = getWorkshopState(villager);
@@ -117,7 +113,7 @@ public class WorkshopManager {
         WorkshopState state = villagerWorkshops.get(villagerUUID);
         if (state != null) {
             state.reset();
-            LOGGER.info("Reset workshop state for villager {}", villagerUUID);
+            LOGGER.debug("Reset workshop state for villager {}", villagerUUID);
         }
     }
 
@@ -126,47 +122,53 @@ public class WorkshopManager {
      */
     public void clearAll() {
         villagerWorkshops.clear();
-        LOGGER.info("Cleared all workshop states");
+        LOGGER.debug("Cleared all workshop states");
     }
 
     /**
-     * Get default workstation block for a villager's profession
-     * This is a simplified mapping - in production, would use profession registry
+     * Get default workstation block for a villager's profession This is a simplified mapping - in production, would use profession registry
      */
     private Block getDefaultWorkstationForProfession(Villager villager) {
         VillagerProfession profession = villager.getVillagerData().getProfession();
         if (profession == null) {
-            return Blocks.LECTERN;  // Default fallback
+            return Blocks.LECTERN; // Default fallback
         }
 
         // Map professions to their workstation blocks
         String professionName = profession.toString().toLowerCase();
-        
-        if (professionName.contains("farmer")) return Blocks.COMPOSTER;
-        if (professionName.contains("librarian")) return Blocks.LECTERN;
-        if (professionName.contains("cleric")) return Blocks.BREWING_STAND;
-        if (professionName.contains("armorer")) return Blocks.BLAST_FURNACE;
-        if (professionName.contains("toolsmith")) return Blocks.SMITHING_TABLE;
-        if (professionName.contains("weaponsmith")) return Blocks.GRINDSTONE;
-        if (professionName.contains("cartographer")) return Blocks.CARTOGRAPHY_TABLE;
-        if (professionName.contains("fisherman")) return Blocks.BARREL;
-        if (professionName.contains("shepherd")) return Blocks.LOOM;
-        if (professionName.contains("fletcher")) return Blocks.FLETCHING_TABLE;
-        if (professionName.contains("leatherworker")) return Blocks.CAULDRON;
-        if (professionName.contains("butcher")) return Blocks.SMOKER;
-        
-        return Blocks.LECTERN;  // Default fallback
+
+        if (professionName.contains("farmer"))
+            return Blocks.COMPOSTER;
+        if (professionName.contains("librarian"))
+            return Blocks.LECTERN;
+        if (professionName.contains("cleric"))
+            return Blocks.BREWING_STAND;
+        if (professionName.contains("armorer"))
+            return Blocks.BLAST_FURNACE;
+        if (professionName.contains("toolsmith"))
+            return Blocks.SMITHING_TABLE;
+        if (professionName.contains("weaponsmith"))
+            return Blocks.GRINDSTONE;
+        if (professionName.contains("cartographer"))
+            return Blocks.CARTOGRAPHY_TABLE;
+        if (professionName.contains("fisherman"))
+            return Blocks.BARREL;
+        if (professionName.contains("shepherd"))
+            return Blocks.LOOM;
+        if (professionName.contains("fletcher"))
+            return Blocks.FLETCHING_TABLE;
+        if (professionName.contains("leatherworker"))
+            return Blocks.CAULDRON;
+        if (professionName.contains("butcher"))
+            return Blocks.SMOKER;
+
+        return Blocks.LECTERN; // Default fallback
     }
 
     /**
      * Find the nearest workstation of the given type near the villager
      */
-    private BlockPos findNearestWorkstation(
-            Level level,
-            BlockPos villagerPos,
-            Block workstationType,
-            int searchRadius
-    ) {
+    private BlockPos findNearestWorkstation(Level level, BlockPos villagerPos, Block workstationType, int searchRadius) {
         BlockPos nearest = null;
         double nearestDistance = Double.MAX_VALUE;
 

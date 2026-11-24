@@ -13,8 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Packet sent from client to server when the villager trade screen is closed.
- * Tells the server to unfreeze the villager's AI.
+ * Packet sent from client to server when the villager trade screen is closed. Tells the server to unfreeze the villager's AI.
  */
 public class CloseVillagerTradeScreenPacket implements CustomPacketPayload {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsNetwork");
@@ -65,17 +64,15 @@ public class CloseVillagerTradeScreenPacket implements CustomPacketPayload {
             java.util.UUID villagerUUID = villager.getUUID();
             java.util.UUID playerUUID = serverPlayer.getUUID();
             if (!FrozenVillagerTracker.isPlayerTradingWith(villagerUUID, playerUUID)) {
-                LOGGER.warn("Player {} tried to close trade for villager {} but they're not trading", 
-                    serverPlayer.getName().getString(), packet.villagerEntityId);
+                LOGGER.warn("Player {} tried to close trade for villager {} but they're not trading", serverPlayer.getName().getString(), packet.villagerEntityId);
                 return;
             }
 
-            LOGGER.info("Server received CloseVillagerTradeScreen packet for villager {} from player {}", 
-                packet.villagerEntityId, serverPlayer.getName().getString());
+            LOGGER.debug("Server received CloseVillagerTradeScreen packet for villager {} from player {}", packet.villagerEntityId, serverPlayer.getName().getString());
 
             // Unfreeze the villager on the server
             FrozenVillagerTracker.unfreezeVillager(villager);
-            LOGGER.info("Unfroze villager {} AI on server", packet.villagerEntityId);
+            LOGGER.debug("Unfroze villager {} AI on server", packet.villagerEntityId);
         });
     }
 }

@@ -13,25 +13,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Handles opening of custom villager trade screens.
- * Replaces vanilla merchant screens for custom professions.
+ * Handles opening of custom villager trade screens. Replaces vanilla merchant screens for custom professions.
  */
 public class VillagerTradeScreenHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsUI");
 
     /**
-     * Open the custom trade screen for a villager
-     * This should be called when a player right-clicks a custom profession villager
+     * Open the interaction dialog for a villager. This is called when a player right-clicks a custom profession villager. Shows options to Trade, Access Services, or Nevermind.
      *
      * @param level The level the player is in
-     * @param player The player opening the screen
-     * @param villager The villager being traded with
+     * @param player The player opening the dialog
+     * @param villager The villager being interacted with
      */
-    public static void openCustomTradeScreen(
-            Level level,
-            Player player,
-            Villager villager
-    ) {
+    public static void openCustomTradeScreen(Level level, Player player, Villager villager) {
         if (!level.isClientSide) {
             LOGGER.warn("openCustomTradeScreen called on server side!");
             return;
@@ -57,8 +51,7 @@ public class VillagerTradeScreenHandler {
         // Get profession trades from registry
         ProfessionTrade professionTrade = getProfessionTrades(professionId, villagerLevel);
         if (professionTrade == null) {
-            LOGGER.warn("No trades found for profession {} level {}",
-                    professionId, villagerLevel);
+            LOGGER.warn("No trades found for profession {} level {}", professionId, villagerLevel);
             return;
         }
 
@@ -72,12 +65,9 @@ public class VillagerTradeScreenHandler {
         // Get village manager singleton
         VillageManager villageManager = RegistryHandler.getVillageManager();
 
-        // Open custom trade screen
-        LOGGER.info("Opening custom trade screen for profession {} at level {} for village {}", 
-                professionId, villagerLevel, villageId);
-        Minecraft.getInstance().setScreen(
-                new VillagerTradeScreen(player, villager, professionTrade, villageManager, villageConfig, villageId)
-        );
+        // Open interaction dialog (instead of trade screen directly)
+        LOGGER.debug("Opening interaction dialog for profession {} at level {} for village {}", professionId, villagerLevel, villageId);
+        Minecraft.getInstance().setScreen(new VillagerInteractionDialog(player, villager, professionTrade, villageManager, villageConfig, villageId));
     }
 
     /**
@@ -85,9 +75,7 @@ public class VillagerTradeScreenHandler {
      */
     private static ProfessionTrade getProfessionTrades(ResourceLocation professionId, int level) {
         try {
-            return RegistryHandler.getInstance()
-                    .getProfessionTrade(professionId, level)
-                    .orElse(null);
+            return RegistryHandler.getInstance().getProfessionTrade(professionId, level).orElse(null);
         } catch (Exception e) {
             LOGGER.error("Failed to get profession trades for {} level {}", professionId, level, e);
             return null;
@@ -99,9 +87,7 @@ public class VillagerTradeScreenHandler {
      */
     private static VillageConfiguration getVillageConfig(ResourceLocation villageId) {
         try {
-            return RegistryHandler.getInstance()
-                    .getVillageConfiguration(villageId)
-                    .orElse(null);
+            return RegistryHandler.getInstance().getVillageConfiguration(villageId).orElse(null);
         } catch (Exception e) {
             LOGGER.error("Failed to get village configuration for {}", villageId, e);
             return null;
