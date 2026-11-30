@@ -1,0 +1,25 @@
+name: Notify Discord on New Tag
+
+on:
+  create:
+    tags:
+      - 'v*'
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Discord Forum Post
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_FORUM_WEBHOOK }}
+          TAG_NAME: ${{ github.ref_name }}
+          REPO_NAME: ${{ github.repository }}
+          TAG_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+        run: |
+          curl -H "Content-Type: application/json" \
+            -X POST \
+            -d "{
+              \"thread_name\": \"New Tag: $TAG_NAME\",
+              \"content\": \"A new tag **$TAG_NAME** was pushed to **$REPO_NAME**!\n$TAG_URL\"
+            }" \
+            "$WEBHOOK_URL"
