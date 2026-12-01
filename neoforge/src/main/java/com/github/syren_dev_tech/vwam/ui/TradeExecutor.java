@@ -1,6 +1,6 @@
 package com.github.syren_dev_tech.vwam.ui;
 
-import com.github.syren_dev_tech.slml.helpers.InventoryHelper;
+import com.github.syren_dev_tech.vwam.helpers.InventoryHelper;
 import com.github.syren_dev_tech.vwam.data.ProfessionTrade;
 import com.github.syren_dev_tech.vwam.data.VillageConfiguration;
 import com.github.syren_dev_tech.vwam.data.VillagerExperienceConfig;
@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
  * Now uses ItemRegistry for centralized item pricing.
  */
 public class TradeExecutor {
-    private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsTrading");
+    private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:TradeExecutor");
 
     /**
      * Execute a buy trade (player buys from villager with emeralds) Villager sells 1 emerald's worth of items to player
@@ -252,7 +252,7 @@ public class TradeExecutor {
         }
 
         int baseQuantity = itemDef.getQuantityPerEmerald();
-        
+
         // Note: Reputation is a gate, not a price multiplier
         // Supply/demand multipliers disabled for now
         return String.format("%d x %s ← 1 emerald", baseQuantity, trade.item);

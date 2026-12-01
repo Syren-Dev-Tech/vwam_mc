@@ -6,9 +6,10 @@ import com.github.syren_dev_tech.vwam.network.CloseVillagerTradeScreenPacket;
 import com.github.syren_dev_tech.vwam.network.ExecuteTradePacket;
 import com.github.syren_dev_tech.slml.CustomScreen;
 import com.github.syren_dev_tech.slml.builder.UIBuilder;
-import com.github.syren_dev_tech.slml.builder.BaseUIElement;
-import com.github.syren_dev_tech.slml.builder.ContainerElement;
-import com.github.syren_dev_tech.slml.builder.ButtonElement;
+import com.github.syren_dev_tech.slml.elements.base.BaseUIElement;
+import com.github.syren_dev_tech.slml.elements.base.UIElement;
+import com.github.syren_dev_tech.slml.elements.PartElement;
+import com.github.syren_dev_tech.slml.elements.ButtonElement;
 import com.github.syren_dev_tech.vwam.village.VillageManager;
 import com.github.syren_dev_tech.vwam.village.VillageReputation;
 import com.google.gson.JsonArray;
@@ -26,7 +27,7 @@ import org.slf4j.LoggerFactory;
  * IMPORTANT: This screen loads the layout from villager_trade_screen.xml, NOT from hardcoded values. The XML file is the source of truth for UI structure. Trades are dynamically generated from the profession JSON file for the villager's profession.
  */
 public class VillagerTradeScreen extends CustomScreen {
-    private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsUI");
+    private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:VillagerTradeScreen");
 
     private final Villager villager;
     private final int villagerEntityId;
@@ -168,7 +169,7 @@ public class VillagerTradeScreen extends CustomScreen {
             LOGGER.warn("No trades available in profession");
             return trades;
         }
-        
+
         LOGGER.info("Profession has {} total trades", professionTrade.getTrades().length);
 
         // Track unique items to avoid duplicates
@@ -233,7 +234,7 @@ public class VillagerTradeScreen extends CustomScreen {
             tradeObj.addProperty("trade_reputation", "0");
             tradeObj.addProperty("item_rarity_color", "#CCCCCC");
             tradeObj.addProperty("stockpile_count", "0");
-            
+
             // Calculate item count per emerald based on item value from items.json
             int itemCountPerEmerald = com.github.syren_dev_tech.vwam.trading.TradeCalculations.getItemCountPerEmerald(trade.item);
             tradeObj.addProperty("item_count_per_emerald", itemCountPerEmerald);
@@ -293,26 +294,25 @@ public class VillagerTradeScreen extends CustomScreen {
             setupTradeButtons(getUIBuilder());
             buttonsInitialized = true;
         }
-        
+
         // Call parent render
         super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     /**
-     * Set up trade button callbacks after layout is loaded.
-     * This dynamically finds buy/sell buttons in each trade item and wires them to execute trades.
+     * Set up trade button callbacks after layout is loaded. This dynamically finds buy/sell buttons in each trade item and wires them to execute trades.
      */
     private void setupTradeButtons(UIBuilder uiBuilder) {
         try {
             LOGGER.debug("Setting up trade buttons for villager {}", villagerEntityId);
-            
+
             // Get the trades grid container which holds all the repeated trade items
-            com.github.syren_dev_tech.slml.builder.UIElement tradesGridElem = uiBuilder.getElementById("trades_grid");
-            if (!(tradesGridElem instanceof com.github.syren_dev_tech.slml.builder.ContainerElement tradesGrid)) {
+            UIElement tradesGridElem = uiBuilder.getElementById("trades_grid");
+            if (!(tradesGridElem instanceof PartElement tradesGrid)) {
                 LOGGER.warn("trades_grid container not found or not a ContainerElement");
                 return;
             }
-            
+
             // Get the trades array to match buttons with trade data
             java.util.List<JsonObject> tradesList = new java.util.ArrayList<>();
             JsonArray tradesArray = uiBuilder.getDatasource("available_trades");
@@ -321,30 +321,30 @@ public class VillagerTradeScreen extends CustomScreen {
                     tradesList.add(tradesArray.get(i).getAsJsonObject());
                 }
             }
-            
+
             LOGGER.debug("Found {} trades in datasource, {} trade items in UI", tradesArray != null ? tradesArray.size() : 0, tradesGrid.getChildren().size());
-            
+
             // Each child of trades_grid is a repeated trade item container
             int tradeIndex = 0;
-            for (com.github.syren_dev_tech.slml.builder.UIElement child : tradesGrid.getChildren()) {
-                if (!(child instanceof com.github.syren_dev_tech.slml.builder.ContainerElement tradeItem)) {
+            for (UIElement child : tradesGrid.getChildren()) {
+                if (!(child instanceof PartElement tradeItem)) {
                     continue;
                 }
-                
+
                 if (tradeIndex >= tradesList.size()) {
                     break;
                 }
-                
+
                 JsonObject tradeData = tradesList.get(tradeIndex);
                 String tradeOutput = tradeData.get("trade_output").getAsString();
                 boolean canBuy = tradeData.get("can_buy").getAsBoolean();
                 boolean canSell = tradeData.get("can_sell").getAsBoolean();
-                
+
                 LOGGER.debug("  Setting up buttons for trade item {}: {} (buy={}, sell={})", tradeIndex, tradeOutput, canBuy, canSell);
-                
+
                 // Find buy button in this trade item
-                com.github.syren_dev_tech.slml.builder.UIElement buyBtnElem = findElementInContainer(tradeItem, "buy_btn");
-                if (buyBtnElem instanceof com.github.syren_dev_tech.slml.builder.ButtonElement buyBtn && canBuy) {
+                UIElement buyBtnElem = findElementInContainer(tradeItem, "buy_btn");
+                if (buyBtnElem instanceof ButtonElement buyBtn && canBuy) {
                     final String itemName = tradeOutput;
                     buyBtn.setOnClickCallback(() -> {
                         LOGGER.info("[BUTTON CLICK] Buy button clicked for {} from thread {}", itemName, Thread.currentThread().getName());
@@ -352,10 +352,10 @@ public class VillagerTradeScreen extends CustomScreen {
                     });
                     LOGGER.debug("    Set up buy button callback for {}", tradeOutput);
                 }
-                
+
                 // Find sell button in this trade item
-                com.github.syren_dev_tech.slml.builder.UIElement sellBtnElem = findElementInContainer(tradeItem, "sell_btn");
-                if (sellBtnElem instanceof com.github.syren_dev_tech.slml.builder.ButtonElement sellBtn && canSell) {
+                UIElement sellBtnElem = findElementInContainer(tradeItem, "sell_btn");
+                if (sellBtnElem instanceof ButtonElement sellBtn && canSell) {
                     final String itemName = tradeOutput;
                     sellBtn.setOnClickCallback(() -> {
                         LOGGER.info("[BUTTON CLICK] Sell button clicked for {} from thread {}", itemName, Thread.currentThread().getName());
@@ -363,27 +363,27 @@ public class VillagerTradeScreen extends CustomScreen {
                     });
                     LOGGER.debug("    Set up sell button callback for {}", tradeOutput);
                 }
-                
+
                 tradeIndex++;
             }
-            
+
             LOGGER.debug("Trade buttons setup complete");
         } catch (Exception e) {
             LOGGER.error("Error setting up trade buttons", e);
             e.printStackTrace();
         }
     }
-    
+
     /**
      * Recursively search for an element by ID in a container and its children
      */
-    private com.github.syren_dev_tech.slml.builder.UIElement findElementInContainer(com.github.syren_dev_tech.slml.builder.ContainerElement container, String id) {
-        for (com.github.syren_dev_tech.slml.builder.UIElement child : container.getChildren()) {
-            if (child instanceof com.github.syren_dev_tech.slml.builder.BaseUIElement base && id.equals(base.getId())) {
+    private UIElement findElementInContainer(PartElement container, String id) {
+        for (UIElement child : container.getChildren()) {
+            if (child instanceof BaseUIElement base && id.equals(base.getId())) {
                 return child;
             }
-            if (child instanceof com.github.syren_dev_tech.slml.builder.ContainerElement childContainer) {
-                com.github.syren_dev_tech.slml.builder.UIElement found = findElementInContainer(childContainer, id);
+            if (child instanceof PartElement childContainer) {
+                UIElement found = findElementInContainer(childContainer, id);
                 if (found != null) {
                     return found;
                 }
@@ -391,18 +391,13 @@ public class VillagerTradeScreen extends CustomScreen {
         }
         return null;
     }
-    
+
     /**
      * Execute a trade (send packet to server)
      */
     private void executeTrade(String itemName, boolean isBuy) {
         LOGGER.info("[TRADE EXECUTE] Executing {} trade for {} from thread {}", isBuy ? "buy" : "sell", itemName, Thread.currentThread().getName());
-        com.github.syren_dev_tech.vwam.network.ExecuteTradePacket packet = new com.github.syren_dev_tech.vwam.network.ExecuteTradePacket(
-            villagerEntityId,
-            itemName,
-            isBuy,
-            villageId
-        );
+        com.github.syren_dev_tech.vwam.network.ExecuteTradePacket packet = new com.github.syren_dev_tech.vwam.network.ExecuteTradePacket(villagerEntityId, itemName, isBuy, villageId);
         LOGGER.info("[TRADE EXECUTE] Sending packet for {} trade", isBuy ? "buy" : "sell");
         this.minecraft.getConnection().send(packet);
         LOGGER.info("[TRADE EXECUTE] Packet sent");

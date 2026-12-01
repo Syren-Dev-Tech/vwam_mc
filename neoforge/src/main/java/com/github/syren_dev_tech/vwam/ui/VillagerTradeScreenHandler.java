@@ -16,7 +16,7 @@ import org.slf4j.LoggerFactory;
  * Handles opening of custom villager trade screens. Replaces vanilla merchant screens for custom professions.
  */
 public class VillagerTradeScreenHandler {
-    private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsUI");
+    private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:VillagerTradeScreenHandler");
 
     /**
      * Open the interaction dialog for a villager. This is called when a player right-clicks a custom profession villager. Shows options to Trade, Access Services, or Nevermind.

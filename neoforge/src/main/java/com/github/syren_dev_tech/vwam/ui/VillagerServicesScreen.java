@@ -5,8 +5,8 @@ import com.github.syren_dev_tech.vwam.data.ProfessionTrade;
 import com.github.syren_dev_tech.vwam.network.CloseVillagerTradeScreenPacket;
 import com.github.syren_dev_tech.slml.CustomScreen;
 import com.github.syren_dev_tech.slml.builder.UIBuilder;
-import com.github.syren_dev_tech.slml.builder.ButtonElement;
-import com.github.syren_dev_tech.slml.builder.UIElement;
+import com.github.syren_dev_tech.slml.elements.ButtonElement;
+import com.github.syren_dev_tech.slml.elements.base.UIElement;
 import com.github.syren_dev_tech.vwam.village.VillageManager;
 import com.github.syren_dev_tech.vwam.village.VillageReputation;
 import com.google.gson.JsonArray;
@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
  * Screen displaying available services for a villager. Services are profession-specific and loaded from the profession JSON.
  */
 public class VillagerServicesScreen extends CustomScreen {
-    private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsUI");
+    private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:VillagerServicesScreen");
 
     private final Player player;
     private final Villager villager;

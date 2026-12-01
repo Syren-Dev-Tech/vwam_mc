@@ -5,10 +5,9 @@ import com.github.syren_dev_tech.vwam.data.ProfessionTrade;
 import com.github.syren_dev_tech.vwam.network.CloseVillagerTradeScreenPacket;
 import com.github.syren_dev_tech.slml.CustomScreen;
 import com.github.syren_dev_tech.slml.builder.UIBuilder;
-import com.github.syren_dev_tech.slml.builder.ButtonElement;
-import com.github.syren_dev_tech.slml.builder.UIElement;
+import com.github.syren_dev_tech.slml.elements.ButtonElement;
+import com.github.syren_dev_tech.slml.elements.base.UIElement;
 import com.github.syren_dev_tech.vwam.village.VillageManager;
-import com.github.syren_dev_tech.vwam.village.VillageReputation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +19,7 @@ import org.slf4j.LoggerFactory;
  * Initial interaction dialog shown when player right-clicks a villager. Presents three options: Trade, Services, or Nevermind.
  */
 public class VillagerInteractionDialog extends CustomScreen {
-    private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsUI");
+    private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:VillagerInteractionDialog");
 
     private final Player player;
     private final Villager villager;
@@ -29,7 +28,7 @@ public class VillagerInteractionDialog extends CustomScreen {
     private final VillageManager villageManager;
     private final VillageConfiguration villageConfig;
     private final ResourceLocation villageId;
-    private boolean buttonsInitialized = false;  // Track if button handlers have been set up
+    private boolean buttonsInitialized = false; // Track if button handlers have been set up
 
     public VillagerInteractionDialog(Player player, Villager villager, ProfessionTrade professionTrade, VillageManager villageManager, VillageConfiguration villageConfig, ResourceLocation villageId) {
         super(player, "vwam", "villager_interaction_dialog");
@@ -80,10 +79,11 @@ public class VillagerInteractionDialog extends CustomScreen {
             setupButtonHandlers(getUIBuilder());
             buttonsInitialized = true;
         }
-        
+
         // Call parent render
         super.render(guiGraphics, mouseX, mouseY, partialTick);
     }
+
     private void setupButtonHandlers(UIBuilder uiBuilder) {
         try {
             LOGGER.debug("Setting up button handlers for interaction dialog");
@@ -139,10 +139,10 @@ public class VillagerInteractionDialog extends CustomScreen {
             LOGGER.info("  Player: {}", this.player);
             LOGGER.info("  Villager: {}", this.villager);
             LOGGER.info("  Profession trade: {}", this.professionTrade);
-            
+
             VillagerTradeScreen tradeScreen = new VillagerTradeScreen(this.player, this.villager, this.professionTrade, this.villageManager, this.villageConfig, this.villageId);
             LOGGER.info("Trade screen created successfully");
-            
+
             this.minecraft.setScreen(tradeScreen);
             LOGGER.info("Opened trade screen for villager {}", villagerEntityId);
         } catch (Exception e) {
