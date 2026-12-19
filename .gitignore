@@ -28,3 +28,5 @@ forge*changelog.txt
 dist
 latest
 logs
+local-logs
+.env

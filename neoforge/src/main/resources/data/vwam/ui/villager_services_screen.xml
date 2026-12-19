@@ -5,8 +5,7 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="https://syren-dev-tech.com/slml https://raw.githubusercontent.com/Syren-Dev-Tech/slml/refs/heads/main/schema/layout-schema.xsd"
 >
-    <!-- Datasource for services -->
-    <datasource id="available_services" path="vwam:lists/services.json" format="json-array" cache="false" />
+    <!-- available_services is injected by VillagerServicesScreen, including an empty array when no services exist. -->
 
     <!-- Header section -->
     <part id="header" width="100%" height="auto" display="flex" flex="row" justify-content="space-between" align-items="center" style="padding:4">

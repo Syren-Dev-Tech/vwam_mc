@@ -5,27 +5,30 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="https://syren-dev-tech.com/slml https://raw.githubusercontent.com/Syren-Dev-Tech/slml/refs/heads/main/schema/layout-schema.xsd"
 >
-    <!-- Header: Villager information -->
-    <part id="header" width="50%" height="auto" display="flex" flex="column" gap="4" align-items="center">
-        <text id="villager_name_text" width="100%" height="auto" style="color:#FFD700;fontSize:14;fontWeight:bold;text-align:center">{{villager_name}}</text>
-        <text id="profession_text" width="100%" height="auto" style="color:#CCCCCC;fontSize:11;text-align:center">{{profession}} - {{profession_level}}</text>
-    </part>
+    <!-- Centered dialog container: Responsive sizing (40% of screen width, centered) -->
+    <part id="dialog_container" width="40%" height="150" display="flex" flex="column" justify-content="flex-start" align-items="stretch" gap="8" padding="8">
+        <!-- Header: Villager information -->
+        <part id="header" width="100%" display="flex" flex="column" gap="3" align-items="center">
+            <text id="villager_name_text" width="100%" style="color:#FFD700;fontSize:14;fontWeight:bold;text-align:center">{{villager_name}}</text>
+            <text id="profession_text" width="100%" style="color:#CCCCCC;fontSize:11;text-align:center">{{profession}} - {{profession_level}}</text>
+        </part>
 
-    <!-- Greeting message -->
-    <part id="message" width="50%" height="auto" display="flex" flex="column" align-items="center">
-        <text id="greeting_text" width="100%" height="auto" style="color:#FFFFFF;fontSize:10;text-align:center">What do you want?</text>
-    </part>
+        <!-- Greeting message -->
+        <part id="message" width="100%" display="flex" flex="column" align-items="center">
+            <text id="greeting_text" width="100%" style="color:#FFFFFF;fontSize:10;text-align:center">What do you want?</text>
+        </part>
 
-    <!-- Button container -->
-    <part id="button_container" width="50%" height="auto" display="flex" flex="column" gap="8">
+        <!-- Button container -->
+        <part id="button_container" width="100%" height="75" display="flex" flex="column" gap="6" align-items="center">
 
-        <!-- Trade button -->
-        <button id="trade_button" width="100%" height="auto" vanilla="true" style="fontSize:11;padding:4 8">Trade</button>
+            <!-- Trade button -->
+            <button id="trade_button" width="100%" vanilla="true" style="fontSize:11;padding:4 8">Trade</button>
 
-        <!-- Services button -->
-        <button id="services_button" width="100%" height="auto" vanilla="true" style="fontSize:11;padding:4 8">Services</button>
+            <!-- Services button -->
+            <button id="services_button" width="100%" vanilla="true" style="fontSize:11;padding:4 8">Services</button>
 
-        <!-- Nevermind button -->
-        <button id="nevermind_button" width="100%" height="auto" vanilla="true" style="fontSize:11;padding:4 8">Nevermind</button>
+            <!-- Nevermind button -->
+            <button id="nevermind_button" width="100%" vanilla="true" style="fontSize:11;padding:4 8">Nevermind</button>
+        </part>
     </part>
 </part>

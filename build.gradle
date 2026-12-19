@@ -72,7 +72,7 @@ def withForge() {
 
     dependencies {
         minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-        implementation "com.github.syren_dev_tech:slml_forge:${slml_version}"
+        implementation "tech.syren-dev.lib:slml_forge:${slml_version}"
     }
 
     jar {
@@ -136,7 +136,7 @@ def withFabric() {
         }
         modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
         modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-        implementation "com.github.syren_dev_tech:slml_fabric:${slml_version}"
+        implementation "tech.syren-dev.lib:slml_fabric:${slml_version}"
     }
 
     loom {
@@ -162,8 +162,15 @@ def withNeoForge() {
     // Use root build.gradle logic for configuration
 
     repositories {
+        maven {
+            url = uri("https://maven.pkg.github.com/syren-dev-tech/slml")
+            credentials {
+                username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
+                password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
+            }
+        }
         mavenLocal()
-        maven { url = 'https://syren-dev-tech.github.io/slml/' }
+        mavenCentral()
     }
 
     configurations {
@@ -173,7 +180,7 @@ def withNeoForge() {
     }
 
     dependencies {
-        shade "com.github.syren_dev_tech:slml_neoforge:${slml_version}"
+        shade "tech.syren-dev.lib:slml_neoforge:${slml_version}"
         // Test dependencies
         testImplementation 'junit:junit:4.13.2'
         testImplementation 'org.mockito:mockito-core:5.2.0'
@@ -331,7 +338,6 @@ tasks.withType(Test).configureEach {
 }
 
 repositories {
-    mavenLocal()
     mavenCentral()
     maven { url 'libraries.minecraft.net' }
     maven { url 'https://maven.minecraftforge.net' }
@@ -339,5 +345,5 @@ repositories {
     maven { url 'https://maven.neoforged.net/' }
     maven { url 'https://maven.fabricmc.net/' }
     maven { url 'https://maven.parchmentmc.org/' }
-    maven { url 'https://syren-dev-tech.github.io/slml/'}
+    mavenLocal()
 }

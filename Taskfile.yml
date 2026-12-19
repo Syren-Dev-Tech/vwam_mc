@@ -1,5 +1,7 @@
 version: '3'
 
+dotenv: ['.env']
+
 vars:
   MOD_VERSION:
     sh: grep -E '^[[:space:]]*mod_version[[:space:]]*=' gradle.properties | head -n1 | cut -d= -f2- | tr -d '[:space:]'
@@ -100,31 +102,26 @@ tasks:
         git push "{{.REMOTE}}" "{{.TAG}}"; \
         echo "Pushed git tag: {{.TAG}} to {{.REMOTE}}"
 
-  publish-remote:
+  build:
     vars:
       LOADER: neoforge
     cmds:
       - gradle --no-daemon clean build -P{{.LOADER}}=true
       - mkdir -p ./dist/{{.LOADER}}
       - cp build/libs/*.jar ./dist/{{.LOADER}}/
-      - gradle --no-daemon publish -P{{.LOADER}}=true
-      - gradle --no-daemon publishToMavenLocal
 
-  publish-local:
+  publish:local:
     vars:
       LOADER: neoforge
     cmds:
-      - |
-        gradle --no-daemon clean build -P{{.LOADER}}=true
-        mkdir -p ./dist/{{.LOADER}}
-        cp build/libs/*.jar ./dist/{{.LOADER}}/
-        gradle --no-daemon publishToMavenLocal
+      - task: build
+      - gradle --no-daemon publishToMavenLocal
 
   update-dep:
     desc: Finds the latest local Maven version of a package and updates gradle.properties
     vars:
       GRADLE_PROPS_FILE: 'gradle.properties'
-      GROUP_ID: 'com/github/syren_dev_tech'
+      GROUP_ID: 'tech/syren-dev/lib'
     cmds:
       - |
         # Convert group ID dots to slashes for the directory path
@@ -138,11 +135,17 @@ tasks:
           exit 1
         fi
         
-        # Find the latest version using sort -V (version sort)
-        LATEST_VERSION=$(ls "$REPO_PATH" | grep -E '^[0-9]' | sort -V | tail -n 1)
+        # Build version filter pattern
+        # By default, exclude beta versions; if BETA_VERSION is set, filter for that specific beta
+        if [ -n '{{.BETA_VERSION}}' ] && [ '{{.BETA_VERSION}}' != '' ]; then
+          LATEST_VERSION=$(ls "$REPO_PATH" | grep -- "-beta\.{{.BETA_VERSION}}$" | sort -V | tail -n 1)
+        else
+          # Exclude beta versions
+          LATEST_VERSION=$(ls "$REPO_PATH" | grep -v -- '-beta' | grep -E '^[0-9]' | sort -V | tail -n 1)
+        fi
         
         if [ -z "$LATEST_VERSION" ]; then
-          echo "Error: No valid versions found in $REPO_PATH"
+          echo "Error: No valid versions found in $REPO_PATH matching pattern: $VERSION_PATTERN"
           exit 1
         fi
         
@@ -167,16 +170,57 @@ tasks:
     silent: true
 
   sync:
-    desc: "Update all dependencies to current local latest"
+    desc: "Update SLML to the latest stable release version"
     cmds:
       - task: update-dep
         vars:
           PROPERTY_NAME: 'slml_version'
           ARTIFACT_ID: 'slml_neoforge'
+          BETA_VERSION: ''
+
+  sync-beta:
+    desc: "Update SLML to a specific beta version (e.g., task sync-beta BETA_NUM=1)"
+    cmds:
+      - task: update-dep
+        vars:
+          PROPERTY_NAME: 'slml_version'
+          ARTIFACT_ID: 'slml_neoforge'
+          BETA_VERSION: '{{.BETA_NUM}}'
+
+  sync-latest-beta:
+    desc: "Update SLML to the latest beta release version available in local Maven"
+    cmds:
+      - |
+        REPO_PATH="$HOME/.m2/repository/tech/syren-dev/lib/slml_neoforge"
+        
+        # Check if the directory exists
+        if [ ! -d "$REPO_PATH" ]; then
+          echo "Error: Local Maven path $REPO_PATH does not exist."
+          exit 1
+        fi
+        
+        # Find the latest beta version
+        LATEST_BETA=$(ls "$REPO_PATH" | grep -- '-beta' | sort -V | tail -n 1)
+        
+        if [ -z "$LATEST_BETA" ]; then
+          echo "Error: No beta versions found in $REPO_PATH"
+          exit 1
+        fi
+        
+        echo "Latest beta version found: $LATEST_BETA"
+        
+        # Update gradle.properties
+        if grep -q '^slml_version=' gradle.properties; then
+          sed -i.bak 's/^slml_version=.*/slml_version='"$LATEST_BETA"'/' gradle.properties && rm -f gradle.properties.bak
+          echo "Updated slml_version to $LATEST_BETA in gradle.properties"
+        else
+          echo "slml_version=$LATEST_BETA" >> gradle.properties
+          echo "Added slml_version=$LATEST_BETA to gradle.properties"
+        fi
 
   resync:
+    desc: "Publish new beta from slml, sync to latest beta, and build vwam_mc"
     cmds:
-      - task: sync
-      - gradle build
-      - task: bump-version
-      - task publish-local
+      - cd ../slml && task publish-beta-local
+      - task: sync-latest-beta
+      - task: publish-local

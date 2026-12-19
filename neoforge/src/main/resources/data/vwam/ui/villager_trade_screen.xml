@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<part id="villager_trade_screen" width="100%" height="100%" display="flex" flex="column" justify-content="flex-start" align-items="stretch" gap="8" style="paddingLeft:12;paddingRight:12;paddingTop:8;paddingBottom:8"
+<part id="villager_trade_screen" width="100%" height="100%" display="flex" flex="column" justify-content="flex-start" align-items="stretch" gap="6" style="paddingLeft:8;paddingRight:8;paddingTop:6;paddingBottom:6"
     xmlns="https://syren-dev-tech.com/slml"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="https://syren-dev-tech.com/slml https://raw.githubusercontent.com/Syren-Dev-Tech/slml/refs/heads/main/schema/layout-schema.xsd"
@@ -10,15 +10,15 @@
     <!-- Note: We inject it at runtime via UIBuilder.setDataSource() - no static file loading needed -->
 
     <!-- HEADER SECTION: Villager and Profession Info -->
-    <part id="header" width="100%" height="32" display="flex" flex="row" justify-content="space-between" align-items="center" style="backgroundColor:#5A4C3CAA;borderColor:#8B6F47;borderWidth:1;padding:4">
-        <text id="villager_name_text" flex-grow="1" style="color:#FFFFFF;fontSize:12;marginRight:8">{{villager_name}}</text>
-        <text id="profession_text" flex-grow="1" style="color:#CCCCCC;fontSize:10">{{profession}}</text>
+    <part id="header" width="100%" height="36" flex-shrink="0" display="flex" flex="row" justify-content="space-between" align-items="center" style="backgroundColor:#5A4C3CAA;borderColor:#8B6F47;borderWeight:1;padding:8">
+        <text id="villager_name_text" flex-grow="1" style="color:#FFFFFF;fontSize:11;marginRight:6">{{villager_name}}</text>
+        <text id="profession_text" flex-grow="1" style="color:#CCCCCC;fontSize:9">{{profession}}</text>
     </part>
 
     <!-- TRADES CONTAINER: Title and Trade Items Grid -->
-    <part id="trades_container" width="100%" height="auto" display="flex" flex="column" justify-content="flex-start" align-items="stretch" flex-grow="1" gap="8" style="padding:8;minHeight:200">
+    <part id="trades_container" width="100%" height="0" flex-basis="0" flex-grow="1" display="flex" flex="column" overflow="auto" style="padding:6">
         <!-- Items Grid: Flex with wrap for responsive layout -->
-        <part id="trades_grid" width="100%" height="auto" display="flex" flex="row" flex-wrap="wrap" justify-content="flex-start" align-items="flex-start" gap="8" flex-grow="1">
+        <part id="trades_grid" width="100%" display="flex" flex="row" flex-wrap="wrap" justify-content="flex-start" align-items="flex-start" align-content="flex-start" gap="6">
             <repeated datasource="available_trades">
                 <layout>vwam:ui/trade_item</layout>
             </repeated>
@@ -26,8 +26,8 @@
     </part>
 
     <!-- FOOTER SECTION: Status Message and Close Button -->
-    <part id="footer" width="100%" height="32" display="flex" flex="row" justify-content="space-between" align-items="center" gap="8" style="backgroundColor:#5A4C3CAA;borderColor:#8B6F47;borderWidth:1;padding:4">
-        <text id="status_message_text" style="color:#FFD700;fontSize:10">{{status_message}}</text>
-        <button id="close_button" width="auto" height="20" vanilla="true" style="fontSize:9">Close</button>
+    <part id="footer" width="100%" height="36" flex-shrink="0" display="flex" flex="row" justify-content="space-between" align-items="center" gap="6" style="backgroundColor:#5A4C3CAA;borderColor:#8B6F47;borderWeight:1;padding:8">
+        <text id="status_message_text" style="color:#FFD700;fontSize:9">{{status_message}}</text>
+        <button id="close_button" role="close" width="auto" height="auto" vanilla="true" style="fontSize:8;padding:2 4">Close</button>
     </part>
 </part>
