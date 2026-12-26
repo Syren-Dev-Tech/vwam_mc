@@ -9,6 +9,7 @@ import tech.syren_dev.mod.vwam.data.ProfessionTrade;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
+import com.google.gson.JsonObject;
 import org.junit.Test;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -90,7 +91,7 @@ public class ScreenNavigationTest {
         click(missingProfession, "services_button");
         field(screen, VillagerInteractionDialog.class, "professionTrade", new ProfessionTrade(
                 ResourceLocation.withDefaultNamespace("cleric"), 1, new ProfessionTrade.Trade[0],
-                new ProfessionTrade.ServiceOption[]{new ProfessionTrade.ServiceOption("healing", 1, 0)}));
+                new ProfessionTrade.ServiceOption[]{new ProfessionTrade.ServiceOption("healing", 5, 1, 0.0, 1, 5, new JsonObject())}));
         UIBuilder withServices = layout("villager_interaction_dialog");
         bind(screen, VillagerInteractionDialog.class, "setupButtonHandlers", withServices);
         click(withServices, "services_button");

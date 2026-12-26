@@ -71,19 +71,12 @@ public class TradeExecutor {
         ItemRegistry itemRegistry = RegistryHandler.getInstance().getItemRegistry();
         ItemDefinition itemDef = itemRegistry.getItem(trade.item).orElse(null);
 
-        if (itemDef == null) {
-            LOGGER.warn("Item {} not found in registry for trade with villager {}", trade.item, villager.getId());
+        if (itemDef == null || getItemFromId(trade.item) == Items.AIR) {
             return "§cTrade item not configured";
         }
 
-        // Base quantity = items that equal 1 emerald
-        int baseQuantity = itemDef.getQuantityPerEmerald();
-        int baseEmeralds = 1; // Standard unit: 1 emerald
-
-        // Note: Reputation is a gate (checked above), not a price multiplier
-        // Supply/demand multipliers disabled for now until UI can display adjusted quantities
-        int quantityInt = baseQuantity;
-        int emeraldsNeeded = baseEmeralds;
+        int quantityInt = itemDef.getQuantityPerEmerald();
+        int emeraldsNeeded = 1;
 
         // Check if player has emeralds
         int playerEmeralds = InventoryHelper.countItemInInventory(player, "minecraft:emerald");
@@ -262,8 +255,7 @@ public class TradeExecutor {
      * Convert item ID string to actual item
      */
     private static net.minecraft.world.item.Item getItemFromId(String itemId) {
-        // This is a simplified version - in production you'd use Minecraft's item registry
-        // For now, return a placeholder
-        return Items.WHEAT; // TODO: Implement proper item lookup
+        ResourceLocation id = ResourceLocation.tryParse(itemId);
+        return id == null ? Items.AIR : net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
     }
 }

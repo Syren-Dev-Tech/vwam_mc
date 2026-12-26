@@ -3,6 +3,7 @@
   "display_name": "Librarian",
   "description": "Scholar and keeper of knowledge",
   "workstation_block": "minecraft:lectern",
+  "services": [{"type": "book_exchange", "price": 2, "cooldown_hours": 72}],
   "trades": [
     {
       "item": "minecraft:paper",

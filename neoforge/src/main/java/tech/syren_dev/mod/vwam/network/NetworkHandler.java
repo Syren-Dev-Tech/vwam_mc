@@ -74,6 +74,12 @@ public class NetworkHandler {
 
         event.registrar(ExecuteTradePacket.ID.toString()).playToServer(tradeType, tradeCodec, (IPayloadHandler<ExecuteTradePacket>) ExecuteTradePacket::handle);
 
+        StreamCodec<RegistryFriendlyByteBuf, ExecuteServicePacket> serviceCodec = StreamCodec.composite(
+            ByteBufCodecs.INT, ExecuteServicePacket::villagerEntityId,
+            stringCodec, ExecuteServicePacket::serviceType, ExecuteServicePacket::new);
+        event.registrar("vwam:execute_service").playToServer(ExecuteServicePacket.TYPE,
+            serviceCodec, ExecuteServicePacket::handle);
+
         LOGGER.debug("Registered all network packets");
     }
 }

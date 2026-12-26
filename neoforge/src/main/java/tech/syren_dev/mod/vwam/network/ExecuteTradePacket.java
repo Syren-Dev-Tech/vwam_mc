@@ -79,7 +79,14 @@ public class ExecuteTradePacket implements CustomPacketPayload {
                 return;
             }
 
-            LOGGER.info("Server received ExecuteTrade packet: {} trade for {} from villager {} in village {}", 
+            String boundVillage = tech.syren_dev.mod.vwam.village.VillageDetector.getVillageId(villager);
+            if (!serverPlayer.isAlive() || !villager.isAlive() || serverPlayer.distanceToSqr(villager) > 64
+                    || !serverPlayer.hasLineOfSight(villager) || boundVillage == null
+                    || !ResourceLocation.fromNamespaceAndPath("vwam", boundVillage).equals(packet.villageId)
+                    || !tech.syren_dev.mod.vwam.villager.VillagerRoutineManager.getInstance()
+                        .getRoutineStatus(villager).canTrade()) return;
+
+            LOGGER.info("Server received ExecuteTrade packet: {} trade for {} from villager {} in village {}",
                     packet.isBuyTrade ? "BUY" : "SELL", packet.tradeItem, packet.villagerEntityId, packet.villageId);
 
             // Get profession trades and village config

@@ -3,6 +3,7 @@
   "display_name": "",
   "description": "",
   "workstation_block": "minecraft:smithing_table",
+  "services": [{"type": "tool_repair", "price": 2, "cooldown_hours": 24}],
   "trades": [
     {
       "item": "minecraft:iron_pickaxe",

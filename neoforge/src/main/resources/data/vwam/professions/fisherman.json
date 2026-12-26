@@ -3,6 +3,7 @@
   "display_name": "",
   "description": "",
   "workstation_block": "minecraft:barrel",
+  "services": [{"type": "fishing", "price": 0, "cooldown_hours": 48}],
   "trades": [
     {
       "item": "minecraft:string",

@@ -3,6 +3,7 @@
   "display_name": "Armorer",
   "description": "Specialized in armor crafting and maintenance",
   "workstation_block": "minecraft:blast_furnace",
+  "services": [{"type": "armor_repair", "price": 2, "cooldown_hours": 24}],
   "trades": [
     {
       "item": "minecraft:coal",

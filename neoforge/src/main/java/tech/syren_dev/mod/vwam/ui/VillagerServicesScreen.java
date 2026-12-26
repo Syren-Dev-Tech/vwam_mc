@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 public class VillagerServicesScreen extends CustomScreen {
     private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:VillagerServicesScreen");
 
+    private final java.util.Set<UIElement> wiredButtons = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private final Player player;
     private final Villager villager;
     private final int villagerEntityId;
@@ -91,6 +92,30 @@ public class VillagerServicesScreen extends CustomScreen {
     protected void init() {
         super.init();
         if (getUIBuilder() != null) setupBackButton(getUIBuilder());
+    }
+
+    @Override
+    public void render(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        if (getUIBuilder() == null || professionTrade == null) return;
+        UIElement root = getUIBuilder().getElementById("services_container");
+        java.util.List<ButtonElement> buttons = new java.util.ArrayList<>();
+        collectServiceButtons(root, buttons);
+        for (int i = 0; i < Math.min(buttons.size(), professionTrade.getServices().length); i++) {
+            ButtonElement button = buttons.get(i);
+            if (!wiredButtons.add(button)) continue;
+            String service = professionTrade.getServices()[i].serviceType;
+            button.setOnClickCallback(() -> {
+                if (minecraft.getConnection() != null) minecraft.getConnection().send(
+                    new tech.syren_dev.mod.vwam.network.ExecuteServicePacket(villagerEntityId, service));
+            });
+        }
+    }
+
+    private void collectServiceButtons(UIElement element, java.util.List<ButtonElement> buttons) {
+        if (element instanceof ButtonElement button && "use_service_btn".equals(button.getId())) buttons.add(button);
+        if (element instanceof tech.syren_dev.lib.slml.elements.PartElement part)
+            for (UIElement child : part.getChildren()) collectServiceButtons(child, buttons);
     }
 
     /**
@@ -197,7 +222,10 @@ public class VillagerServicesScreen extends CustomScreen {
             serviceObj.addProperty("service_description", description);
 
             // Additional fields for compatibility
-            serviceObj.addProperty("available", true);
+            serviceObj.addProperty("price", new tech.syren_dev.mod.vwam.services.ServiceConfiguration(
+                service.serviceType, service.basePrice, service.minReputation, service.cooldownHours,
+                service.minLevel, service.maxLevel).calculatePrice(villager.getVillagerData().getLevel()));
+            serviceObj.addProperty("available", villager.getVillagerData().getLevel() >= service.minLevel);
 
             servicesArray.add(serviceObj);
         }
@@ -263,10 +291,14 @@ public class VillagerServicesScreen extends CustomScreen {
      */
     private String getServiceDescription(String serviceType) {
         return switch (serviceType.toLowerCase()) {
-            case "tool_repair" -> "Repair damaged tools and weapons";
-            case "armor_repair" -> "Repair damaged armor";
-            case "enchanting" -> "Apply enchantments to items";
-            case "healing" -> "Restore health and cure status effects";
+            case "tool_repair" -> "Repair a damaged tool held in your main hand";
+            case "armor_repair" -> "Repair damaged armor held in your main hand";
+            case "weapon_repair" -> "Repair a sword or axe held in your main hand";
+            case "bow_repair" -> "Repair a bow or crossbow held in your main hand";
+            case "book_exchange" -> "Exchange a held enchanted book for a random enchanted book";
+            case "fishing" -> "Go fishing for a chance of a fish or axolotl bucket";
+            case "remove_effects" -> "Remove all status effects";
+            case "healing" -> "Restore health based on villager level";
             case "blessing" -> "Bestow beneficial status effects";
             case "crafting" -> "Craft special items";
             case "teleport" -> "Teleport to safe locations";

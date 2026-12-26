@@ -102,7 +102,14 @@ public class ProfessionTrade {
         ServiceOption[] options = new ServiceOption[array.size()];
         for (int i = 0; i < array.size(); i++) {
             JsonObject obj = array.get(i).getAsJsonObject();
-            options[i] = new ServiceOption(obj.get("service_type").getAsString(), obj.get("cooldown_hours").getAsInt(), obj.has("min_reputation") ? obj.get("min_reputation").getAsDouble() : 0.0);
+            String serviceType = obj.get("type").getAsString();
+            int price = obj.has("price") ? obj.get("price").getAsInt() : 1;
+            int cooldownHours = obj.has("cooldown_hours") ? obj.get("cooldown_hours").getAsInt() : 0;
+            double minReputation = obj.has("min_reputation") ? obj.get("min_reputation").getAsDouble() : 0.0;
+            int minLevel = obj.has("min_level") ? obj.get("min_level").getAsInt() : 1;
+            int maxLevel = obj.has("max_level") ? obj.get("max_level").getAsInt() : 5;
+            
+            options[i] = new ServiceOption(serviceType, price, cooldownHours, minReputation, minLevel, maxLevel, obj);
         }
         return options;
     }
@@ -188,17 +195,69 @@ public class ProfessionTrade {
     }
 
     /**
-     * Represents a special service (repair, healing, etc.)
+     * Represents a special service (repair, healing, enchanting, etc.)
+     * 
+     * Services are configurable actions villagers can provide with pricing and level-based scaling.
      */
     public static class ServiceOption {
-        public final String serviceType;
-        public final int cooldownHours;
-        public final double minReputation;
+        public final String serviceType;      // e.g., "tool_repair", "healing", "enchanting"
+        public final int basePrice;           // Price in emeralds at minimum level
+        public final int cooldownHours;       // Cooldown between uses
+        public final double minReputation;    // Minimum reputation to use this service
+        public final int minLevel;            // Minimum villager level to offer this service
+        public final int maxLevel;            // Maximum villager level (for scaling)
+        public final JsonObject customParams; // Service-specific configuration
 
-        public ServiceOption(String serviceType, int cooldownHours, double minReputation) {
+        public ServiceOption(String serviceType, int basePrice, int cooldownHours, 
+                           double minReputation, int minLevel, int maxLevel, JsonObject customParams) {
             this.serviceType = serviceType;
+            this.basePrice = basePrice;
             this.cooldownHours = cooldownHours;
             this.minReputation = minReputation;
+            this.minLevel = minLevel;
+            this.maxLevel = maxLevel;
+            this.customParams = customParams;
+        }
+        
+        /**
+         * Calculate the actual price based on villager level
+         * Price scales linearly from basePrice at min level to basePrice * 1.5 at max level
+         */
+        public int calculatePrice(int villagerLevel) {
+            if (villagerLevel <= minLevel) {
+                return basePrice;
+            }
+            if (villagerLevel >= maxLevel) {
+                return (int)(basePrice * 1.5);
+            }
+            
+            // Linear interpolation
+            int levelRange = maxLevel - minLevel;
+            int priceIncrease = (int)(basePrice * 0.5);
+            int levelDifference = villagerLevel - minLevel;
+            
+            return basePrice + (priceIncrease * levelDifference) / levelRange;
+        }
+        
+        /**
+         * Get a custom parameter
+         */
+        public Object getCustomParam(String key) {
+            if (customParams == null || !customParams.has("params")) {
+                return null;
+            }
+            JsonObject params = customParams.getAsJsonObject("params");
+            if (!params.has(key)) {
+                return null;
+            }
+            var element = params.get(key);
+            if (element.isJsonPrimitive()) {
+                var prim = element.getAsJsonPrimitive();
+                if (prim.isNumber()) return prim.getAsNumber();
+                if (prim.isBoolean()) return prim.getAsBoolean();
+                if (prim.isString()) return prim.getAsString();
+            }
+            return null;
         }
     }
 }

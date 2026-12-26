@@ -3,6 +3,10 @@
   "display_name": "",
   "description": "",
   "workstation_block": "minecraft:brewing_stand",
+  "services": [
+    {"type": "healing", "price": 0, "cooldown_hours": 12},
+    {"type": "remove_effects", "price": 0, "cooldown_hours": 24}
+  ],
   "trades": [
     {
       "item": "minecraft:redstone_dust",
