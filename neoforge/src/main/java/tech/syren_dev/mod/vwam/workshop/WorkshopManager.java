@@ -7,6 +7,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import org.slf4j.Logger;
+import tech.syren_dev.mod.vwam.data.RegistryHandler;
+import tech.syren_dev.mod.vwam.village.VillageDetector;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
@@ -38,26 +40,24 @@ public class WorkshopManager {
      * Validate a villager's workshop on the given level This should be called once per day per villager
      */
     public WorkshopValidationResult validateVillagerWorkshop(Villager villager, Level level) {
-        // Get villager's workstation type from profession
-        // For now, we'll use a default fallback and let the workstation be discovered
         Block workstationBlock = getDefaultWorkstationForProfession(villager);
 
         if (workstationBlock == null || workstationBlock == Blocks.AIR) {
             return createInvalidResult(villager.blockPosition(), "No workstation type defined for profession");
         }
 
-        // Find the workstation near the villager
         BlockPos workstationPos = findNearestWorkstation(level, villager.blockPosition(), workstationBlock, 32);
         if (workstationPos == null) {
             return createInvalidResult(villager.blockPosition(), "No workstation found near villager (within 32 blocks)");
         }
 
-        // Validate the workshop
         WorkshopValidationResult result = WorkshopValidator.validateWorkshop(level, workstationPos, workstationBlock);
 
-        // Update villager's workshop state
         WorkshopState state = getWorkshopState(villager);
         state.setValidationResult(result);
+
+        LOGGER.debug("Workshop validation run for {} -> valid={} workstationPos={} reasons={}",
+                villagerContext(villager), result.isValid(), result.getWorkstationPos(), result.getFailureReasons());
 
         return result;
     }
@@ -130,11 +130,24 @@ public class WorkshopManager {
      */
     private Block getDefaultWorkstationForProfession(Villager villager) {
         VillagerProfession profession = villager.getVillagerData().getProfession();
-        if (profession == null) {
-            return Blocks.LECTERN; // Default fallback
+        if (profession == null || profession == VillagerProfession.NONE) {
+            return Blocks.AIR; // Unemployed/unknown: no workshop validation needed
         }
 
-        // Map professions to their workstation blocks
+        net.minecraft.resources.ResourceLocation professionKey = net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getKey(profession);
+        if (professionKey != null) {
+            String expected = RegistryHandler.getInstance().getProfessionProductionRulesConfig().getExpectedWorkstation(professionKey.toString());
+            if (expected != null && !expected.isBlank()) {
+                net.minecraft.resources.ResourceLocation blockId = net.minecraft.resources.ResourceLocation.tryParse(expected);
+                if (blockId != null) {
+                    net.minecraft.world.level.block.Block fromRule = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(blockId);
+                    if (fromRule != null && fromRule != Blocks.AIR) {
+                        return fromRule;
+                    }
+                }
+            }
+        }
+
         String professionName = profession.toString().toLowerCase();
 
         if (professionName.contains("farmer"))
@@ -162,7 +175,7 @@ public class WorkshopManager {
         if (professionName.contains("butcher"))
             return Blocks.SMOKER;
 
-        return Blocks.LECTERN; // Default fallback
+        return Blocks.AIR; // Unknown profession mapping
     }
 
     /**
@@ -213,5 +226,17 @@ public class WorkshopManager {
 
     public static void setInstance(WorkshopManager manager) {
         instance = manager;
+    }
+
+    private static String villagerContext(Villager villager) {
+        String name = villager.hasCustomName() && villager.getCustomName() != null
+                ? villager.getCustomName().getString()
+                : "Villager#" + villager.getId();
+        String villageId = VillageDetector.getVillageId(villager);
+        String villageName = VillageDetector.getVillageName(villager);
+        if (villageId == null) {
+            return name + "(id=" + villager.getId() + ", village=none)";
+        }
+        return name + "(id=" + villager.getId() + ", village=" + villageName + " [" + villageId + "])";
     }
 }

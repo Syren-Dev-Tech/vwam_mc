@@ -1,0 +1,29 @@
+{
+    "rules": [
+        {
+            "id": "villager_killed_penalty",
+            "hook": "villager_killed_by_player",
+            "reputation_change": -0.30,
+            "enabled": true
+        },
+        {
+            "id": "villager_bed_forced_penalty",
+            "hook": "villager_forced_out_of_bed",
+            "reputation_change": -0.10,
+            "enabled": true
+        },
+        {
+            "id": "sleep_trade_attempt_penalty",
+            "hook": "villager_sleep_trade_attempt",
+            "reputation_change": -0.03,
+            "enabled": true
+        },
+        {
+            "id": "raid_victory_bonus",
+            "hook": "raid_victory",
+            "reputation_change": 0.05,
+            "multiplier_context": "raid_waves",
+            "enabled": true
+        }
+    ]
+}

@@ -30,6 +30,14 @@ public class CustomRegistryManager {
     private final Map<ResourceLocation, Map<Integer, ProfessionTrade>> professionTrades = new HashMap<>();
     private final Map<ResourceLocation, VillageConfiguration> villages = new HashMap<>();
     private final ItemRegistry itemRegistry = new ItemRegistry();
+    private VillagerNameConfig villagerNameConfig = VillagerNameConfig.defaultConfig();
+    private VillageNamePartsConfig villageNamePartsConfig = VillageNamePartsConfig.defaultConfig();
+    private VillageEntityConfig villageEntityConfig = VillageEntityConfig.defaultConfig();
+    private WorkshopSpaceConfig workshopSpaceConfig = WorkshopSpaceConfig.defaultConfig();
+    private tech.syren_dev.mod.vwam.village.reputation.ReputationTriggerConfig reputationTriggerConfig = tech.syren_dev.mod.vwam.village.reputation.ReputationTriggerConfig.defaultConfig();
+    private GlobalVillagerScheduleConfig globalVillagerScheduleConfig = GlobalVillagerScheduleConfig.defaults();
+    private ProfessionWorkScheduleConfig professionWorkScheduleConfig = ProfessionWorkScheduleConfig.defaults();
+    private ProfessionProductionRulesConfig professionProductionRulesConfig = ProfessionProductionRulesConfig.defaults();
 
     public void loadDataPacks(ResourceManager resourceManager) {
         LOGGER.debug("Loading custom villager professions, workstations, trades, and village configurations...");
@@ -47,6 +55,13 @@ public class CustomRegistryManager {
             loadWorkstations(workstationFiles);
             loadVillageConfigurations(villageFiles);
             loadVillagerExperienceConfig(); // Load experience configuration
+            loadNamingConfigs();
+            loadVillageEntityConfig();
+            loadWorkshopSpaceConfig();
+            loadReputationTriggerConfig();
+            loadGlobalVillagerScheduleConfig();
+            loadProfessionWorkScheduleConfig();
+            loadProfessionProductionRulesConfig();
 
             LOGGER.debug("Loaded {} items, {} professions, {} workstations, {} profession trade sets, {} village configs", itemRegistry.getItemCount(), professions.size(), workstations.size(), professionTrades.size(), villages.size());
         } catch (Exception e) {
@@ -355,6 +370,207 @@ public class CustomRegistryManager {
         }
     }
 
+    private void loadNamingConfigs() {
+        villagerNameConfig = loadVillagerNameConfig();
+        villageNamePartsConfig = loadVillageNamePartsConfig();
+    }
+
+    private VillagerNameConfig loadVillagerNameConfig() {
+        String path = "data/vwam/names/villager_names.json";
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+            if (stream == null) {
+                LOGGER.debug("Villager names config not found at {}, using defaults", path);
+                return VillagerNameConfig.defaultConfig();
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (element.isJsonObject()) {
+                    return VillagerNameConfig.fromJson(element.getAsJsonObject());
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load villager names config", e);
+        }
+        return VillagerNameConfig.defaultConfig();
+    }
+
+    private VillageNamePartsConfig loadVillageNamePartsConfig() {
+        String path = "data/vwam/names/village_name_parts.json";
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+            if (stream == null) {
+                LOGGER.debug("Village name parts config not found at {}, using defaults", path);
+                return VillageNamePartsConfig.defaultConfig();
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (element.isJsonObject()) {
+                    return VillageNamePartsConfig.fromJson(element.getAsJsonObject());
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load village name parts config", e);
+        }
+        return VillageNamePartsConfig.defaultConfig();
+    }
+
+    private void loadVillageEntityConfig() {
+        String path = "data/vwam/village_entities/default.json";
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+            if (stream == null) {
+                LOGGER.debug("Village entity config not found at {}, using defaults", path);
+                villageEntityConfig = VillageEntityConfig.defaultConfig();
+                return;
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (element.isJsonObject()) {
+                    villageEntityConfig = VillageEntityConfig.fromJson(element.getAsJsonObject());
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load village entity config", e);
+        }
+        villageEntityConfig = VillageEntityConfig.defaultConfig();
+    }
+
+    private void loadWorkshopSpaceConfig() {
+        String path = "data/vwam/workshop_space/default.json";
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+            if (stream == null) {
+                LOGGER.debug("Workshop space config not found at {}, using defaults", path);
+                workshopSpaceConfig = WorkshopSpaceConfig.defaultConfig();
+                return;
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (element.isJsonObject()) {
+                    workshopSpaceConfig = WorkshopSpaceConfig.fromJson(element.getAsJsonObject());
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load workshop space config", e);
+        }
+        workshopSpaceConfig = WorkshopSpaceConfig.defaultConfig();
+    }
+
+    private void loadReputationTriggerConfig() {
+        String path = "data/vwam/reputation/triggers.json";
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+            if (stream == null) {
+                LOGGER.debug("Reputation trigger config not found at {}, using defaults", path);
+                reputationTriggerConfig = tech.syren_dev.mod.vwam.village.reputation.ReputationTriggerConfig.defaultConfig();
+                return;
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (element.isJsonObject()) {
+                    reputationTriggerConfig = tech.syren_dev.mod.vwam.village.reputation.ReputationTriggerConfig.fromJson(element.getAsJsonObject());
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load reputation trigger config", e);
+        }
+        reputationTriggerConfig = tech.syren_dev.mod.vwam.village.reputation.ReputationTriggerConfig.defaultConfig();
+    }
+
+    private void loadGlobalVillagerScheduleConfig() {
+        String path = "data/vwam/schedules/global.json";
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+            if (stream == null) {
+                LOGGER.debug("Global schedule config not found at {}, using defaults", path);
+                globalVillagerScheduleConfig = GlobalVillagerScheduleConfig.defaults();
+                return;
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (element.isJsonObject()) {
+                    globalVillagerScheduleConfig = GlobalVillagerScheduleConfig.fromJson(element.getAsJsonObject());
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load global villager schedule config", e);
+        }
+        globalVillagerScheduleConfig = GlobalVillagerScheduleConfig.defaults();
+    }
+
+    private void loadProfessionWorkScheduleConfig() {
+        String path = "data/vwam/schedules/profession_work.json";
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+            if (stream == null) {
+                LOGGER.debug("Profession work schedule config not found at {}, using defaults", path);
+                professionWorkScheduleConfig = ProfessionWorkScheduleConfig.defaults();
+                return;
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (element.isJsonObject()) {
+                    professionWorkScheduleConfig = ProfessionWorkScheduleConfig.fromJson(element.getAsJsonObject());
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load profession work schedule config", e);
+        }
+        professionWorkScheduleConfig = ProfessionWorkScheduleConfig.defaults();
+    }
+
+    private void loadProfessionProductionRulesConfig() {
+        String path = "data/vwam/schedules/profession_production_rules.json";
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+            if (stream == null) {
+                LOGGER.debug("Profession production rules config not found at {}, using defaults", path);
+                professionProductionRulesConfig = ProfessionProductionRulesConfig.defaults();
+                return;
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (element.isJsonObject()) {
+                    professionProductionRulesConfig = ProfessionProductionRulesConfig.fromJson(element.getAsJsonObject());
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load profession production rules config", e);
+        }
+        professionProductionRulesConfig = ProfessionProductionRulesConfig.defaults();
+    }
+
+    public VillagerNameConfig getVillagerNameConfig() {
+        return villagerNameConfig;
+    }
+
+    public VillageNamePartsConfig getVillageNamePartsConfig() {
+        return villageNamePartsConfig;
+    }
+
+    public VillageEntityConfig getVillageEntityConfig() {
+        return villageEntityConfig;
+    }
+
+    public WorkshopSpaceConfig getWorkshopSpaceConfig() {
+        return workshopSpaceConfig;
+    }
+
+    public tech.syren_dev.mod.vwam.village.reputation.ReputationTriggerConfig getReputationTriggerConfig() {
+        return reputationTriggerConfig;
+    }
+
+    public GlobalVillagerScheduleConfig getGlobalVillagerScheduleConfig() {
+        return globalVillagerScheduleConfig;
+    }
+
+    public ProfessionWorkScheduleConfig getProfessionWorkScheduleConfig() {
+        return professionWorkScheduleConfig;
+    }
+
+    public ProfessionProductionRulesConfig getProfessionProductionRulesConfig() {
+        return professionProductionRulesConfig;
+    }
+
     /**
      * Get the item registry
      */
@@ -368,5 +584,13 @@ public class CustomRegistryManager {
         professionTrades.clear();
         villages.clear();
         itemRegistry.clear();
+        villagerNameConfig = VillagerNameConfig.defaultConfig();
+        villageNamePartsConfig = VillageNamePartsConfig.defaultConfig();
+        villageEntityConfig = VillageEntityConfig.defaultConfig();
+        workshopSpaceConfig = WorkshopSpaceConfig.defaultConfig();
+        reputationTriggerConfig = tech.syren_dev.mod.vwam.village.reputation.ReputationTriggerConfig.defaultConfig();
+        globalVillagerScheduleConfig = GlobalVillagerScheduleConfig.defaults();
+        professionWorkScheduleConfig = ProfessionWorkScheduleConfig.defaults();
+        professionProductionRulesConfig = ProfessionProductionRulesConfig.defaults();
     }
 }

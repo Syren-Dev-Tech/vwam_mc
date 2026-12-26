@@ -107,7 +107,9 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
                         0.1f, // tradeDiscountPerStep
                         2.0f, // heroBuffMultiplier
                         24, // heroBuffDurationHours
-                        160 // villageDetectionRadius
+                        160, // villageDetectionRadius
+                        true, // enable random villager names
+                        true // enable random village names
                 );
             }
 

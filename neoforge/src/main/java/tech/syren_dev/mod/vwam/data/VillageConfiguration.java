@@ -33,6 +33,10 @@ public class VillageConfiguration {
     // Village detection configuration
     private final int villageDetectionRadius;    // Radius used for village center association/merging
 
+    // Naming configuration
+    private final boolean randomVillagerNamesEnabled;
+    private final boolean randomVillageNamesEnabled;
+
     public VillageConfiguration(
             ResourceLocation villageId,
             String displayName,
@@ -50,7 +54,9 @@ public class VillageConfiguration {
             float tradeDiscountPerStep,
             float heroBuffMultiplier,
             int heroBuffDurationHours,
-            int villageDetectionRadius
+            int villageDetectionRadius,
+            boolean randomVillagerNamesEnabled,
+            boolean randomVillageNamesEnabled
     ) {
         this.villageId = villageId;
         this.displayName = displayName;
@@ -69,6 +75,8 @@ public class VillageConfiguration {
         this.heroBuffMultiplier = heroBuffMultiplier;
         this.heroBuffDurationHours = heroBuffDurationHours;
         this.villageDetectionRadius = villageDetectionRadius;
+        this.randomVillagerNamesEnabled = randomVillagerNamesEnabled;
+        this.randomVillageNamesEnabled = randomVillageNamesEnabled;
     }
 
     public static VillageConfiguration fromJson(ResourceLocation villageId, JsonObject json) {
@@ -99,6 +107,11 @@ public class VillageConfiguration {
                 ? json.get("village_detection_radius").getAsInt()
                 : 160;
 
+        boolean randomVillagerNamesEnabled = !json.has("enable_random_villager_names")
+                || json.get("enable_random_villager_names").getAsBoolean();
+        boolean randomVillageNamesEnabled = !json.has("enable_random_village_names")
+                || json.get("enable_random_village_names").getAsBoolean();
+
         return new VillageConfiguration(
                 villageId,
                 displayName,
@@ -116,7 +129,9 @@ public class VillageConfiguration {
                 discountPerStep,
                 heroMult,
                 heroDuration,
-                villageDetectionRadius
+                villageDetectionRadius,
+                randomVillagerNamesEnabled,
+                randomVillageNamesEnabled
         );
     }
 
@@ -138,4 +153,6 @@ public class VillageConfiguration {
     public float getHeroBuffMultiplier() { return heroBuffMultiplier; }
     public int getHeroBuffDurationHours() { return heroBuffDurationHours; }
     public int getVillageDetectionRadius() { return villageDetectionRadius; }
+    public boolean isRandomVillagerNamesEnabled() { return randomVillagerNamesEnabled; }
+    public boolean isRandomVillageNamesEnabled() { return randomVillageNamesEnabled; }
 }

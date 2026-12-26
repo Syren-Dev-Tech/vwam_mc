@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.npc.Villager;
+import tech.syren_dev.mod.vwam.village.VillageDetector;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,9 +54,9 @@ public class WorkshopState {
         saveToNBT();
 
         if (result.isValid()) {
-            LOGGER.debug("Villager {} workshop validated: quality={}, beauty={}", villager.getId(), result.getQuality(), result.getBeautyScore());
+            LOGGER.debug("{} workshop validated: quality={}, beauty={}", villagerContext(), result.getQuality(), result.getBeautyScore());
         } else {
-            LOGGER.debug("Villager {} workshop validation failed: {}", villager.getId(), result.getFailureReasons());
+            LOGGER.debug("{} workshop validation failed: {}", villagerContext(), result.getFailureReasons());
         }
     }
 
@@ -158,7 +159,7 @@ public class WorkshopState {
             this.workshopPosition = new BlockPos(x, y, z);
         }
 
-        LOGGER.debug("Loaded workshop state for villager {}: canWork={}, position={}", villager.getId(), canWorkToday, workshopPosition);
+        LOGGER.debug("Loaded workshop state for {}: canWork={}, position={}", villagerContext(), canWorkToday, workshopPosition);
     }
 
     /**
@@ -170,6 +171,18 @@ public class WorkshopState {
         this.workshopPosition = null;
         this.lastValidationTime = 0;
         saveToNBT();
+    }
+
+    private String villagerContext() {
+        String name = villager.hasCustomName() && villager.getCustomName() != null
+                ? villager.getCustomName().getString()
+                : "Villager#" + villager.getId();
+        String villageId = VillageDetector.getVillageId(villager);
+        String villageName = VillageDetector.getVillageName(villager);
+        if (villageId == null) {
+            return name + "(id=" + villager.getId() + ", village=none)";
+        }
+        return name + "(id=" + villager.getId() + ", village=" + villageName + " [" + villageId + "])";
     }
 
     @Override

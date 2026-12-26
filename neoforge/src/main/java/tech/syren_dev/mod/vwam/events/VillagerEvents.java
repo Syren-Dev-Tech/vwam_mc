@@ -1,12 +1,17 @@
 package tech.syren_dev.mod.vwam.events;
 
+import tech.syren_dev.mod.vwam.data.GlobalVillagerScheduleConfig;
 import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import tech.syren_dev.mod.vwam.data.ProfessionTrade;
 import tech.syren_dev.mod.vwam.data.VillageConfiguration;
 import tech.syren_dev.mod.vwam.network.OpenVillagerTradeScreenPacket;
 import tech.syren_dev.mod.vwam.village.VillageDetector;
+import tech.syren_dev.mod.vwam.village.VillageEntityRules;
 import tech.syren_dev.mod.vwam.village.VillageManager;
 import tech.syren_dev.mod.vwam.village.ReputationEffects;
+import tech.syren_dev.mod.vwam.village.ReputationEventHandler;
+import tech.syren_dev.mod.vwam.village.NamingService;
+import tech.syren_dev.mod.vwam.village.VillageSavedData;
 import tech.syren_dev.mod.vwam.workshop.WorkshopManager;
 import tech.syren_dev.mod.vwam.workshop.WorkshopValidationResult;
 import tech.syren_dev.mod.vwam.villager.VillagerRoutineManager;
@@ -29,8 +34,15 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.UUID;
 
 /**
  * Event handler for villager-related events, including village detection and trading.
@@ -42,10 +54,18 @@ public class VillagerEvents {
     private static final String VILLAGE_NAME_NBT = "VillageName";
     private static final String VWAM_EVALUATED_NBT = "VWAM_VillageEvaluated";
     private static final String VWAM_NATIVE_CANDIDATE_NBT = "VWAM_VillageNativeCandidate";
+    private static final String VWAM_PENDING_ASSIGNMENT_NBT = "VWAM_PendingVillageAssignment";
+    private static final String VWAM_ASSIGN_ATTEMPTS_NBT = "VWAM_VillageAssignAttempts";
+
+    private static final int ASSIGNMENTS_PER_TICK = 4;
+    private static final int MAX_ASSIGN_ATTEMPTS = 40;
+    private static final Deque<PendingVillager> PENDING_ASSIGNMENTS = new ArrayDeque<>();
+
+    private record PendingVillager(ResourceKey<Level> dimension, UUID villagerUuid) {}
 
     @SubscribeEvent
     public void onEntityJoin(EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof Villager villager) {
+        if (event.getEntity() instanceof Villager villager && VillageEntityRules.isVillageVillager(villager)) {
             LOGGER.debug("Villager {} joined level", villager.getId());
 
             // Only process on server side
@@ -55,15 +75,28 @@ public class VillagerEvents {
 
             ServerLevel serverLevel = (ServerLevel) event.getLevel();
 
-            // Detect and tag villager with village ID
-            VillageDetector.detectAndTagVillager(villager, serverLevel);
+            CompoundTag tag = villager.getPersistentData();
+            String existingVillage = tag.getString(VILLAGE_ID_NBT);
+            String existingVillageName = tag.getString(VILLAGE_NAME_NBT);
+            if (villager.hasCustomName()) {
+                LOGGER.debug("Villager {} existing custom name detected: '{}'", villager.getId(), villager.getCustomName() != null ? villager.getCustomName().getString() : "<null>");
+            }
+            if (existingVillage != null && !existingVillage.isEmpty()) {
+                LOGGER.debug("Villager {} existing village tag detected: {} ({})", villager.getId(), existingVillage, existingVillageName);
+            }
 
-            // Log the village assignment
-            String villageId = VillageDetector.getVillageId(villager);
-            LOGGER.debug("Villager {} assigned to village: {}", villager.getId(), villageId);
+            // Queue assignment instead of immediate structure-locate calls during chunkgen.
+            if (!tag.getBoolean(VWAM_PENDING_ASSIGNMENT_NBT)) {
+                tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, true);
+                tag.putInt(VWAM_ASSIGN_ATTEMPTS_NBT, 0);
+                PENDING_ASSIGNMENTS.addLast(new PendingVillager(serverLevel.dimension(), villager.getUUID()));
+                LOGGER.debug("Villager {} queued for village assignment (queue size={})", villager.getId(), PENDING_ASSIGNMENTS.size());
+            }
+
+            // Name assignment does not require village tag; it falls back to default village config toggle.
+            NamingService.assignRandomVillagerNameIfNeeded(villager);
 
             // Check if this villager has a custom profession to apply
-            CompoundTag tag = villager.getPersistentData();
             if (tag.contains(CUSTOM_PROFESSION_NBT, Tag.TAG_STRING)) {
                 String professionIdStr = tag.getString(CUSTOM_PROFESSION_NBT);
                 LOGGER.debug("Villager {} has custom profession: {}", villager.getId(), professionIdStr);
@@ -79,8 +112,72 @@ public class VillagerEvents {
     }
 
     @SubscribeEvent
+    public void onServerTick(ServerTickEvent.Post event) {
+        int processed = 0;
+
+        while (processed < ASSIGNMENTS_PER_TICK && !PENDING_ASSIGNMENTS.isEmpty()) {
+            PendingVillager pending = PENDING_ASSIGNMENTS.pollFirst();
+            if (pending == null) {
+                break;
+            }
+
+            ServerLevel level = event.getServer().getLevel(pending.dimension());
+            if (level == null) {
+                continue;
+            }
+
+            var entity = level.getEntity(pending.villagerUuid());
+            if (!(entity instanceof Villager villager) || !villager.isAlive() || !VillageEntityRules.isVillageVillager(villager)) {
+                continue;
+            }
+
+            CompoundTag tag = villager.getPersistentData();
+            if (!tag.getBoolean(VWAM_PENDING_ASSIGNMENT_NBT)) {
+                continue;
+            }
+
+            int attempts = tag.getInt(VWAM_ASSIGN_ATTEMPTS_NBT) + 1;
+            tag.putInt(VWAM_ASSIGN_ATTEMPTS_NBT, attempts);
+
+            try {
+                var registry = VillageDetector.getRegistry();
+                long startNs = System.nanoTime();
+                String discoveredVillage = registry.discoverVillageAt(level, villager.blockPosition());
+                long discoverMs = (System.nanoTime() - startNs) / 1_000_000L;
+                LOGGER.debug("Villager {} discovery result={} ({} ms)", villager.getId(), discoveredVillage, discoverMs);
+
+                if (discoveredVillage != null) {
+                    boolean assigned = registry.assignVillagerToKnownVillage(villager, level, discoveredVillage, !VillageSavedData.get(level).isBootstrapComplete());
+                    LOGGER.debug("Villager {} assignment to {} => {}", villager.getId(), discoveredVillage, assigned);
+                } else {
+                    registry.detectAndTagVillager(villager, level);
+                    LOGGER.debug("Villager {} fallback detectAndTag attempted", villager.getId());
+                }
+            } catch (Exception e) {
+                LOGGER.error("Error assigning villager {} to village", villager.getId(), e);
+            }
+
+            String villageId = VillageDetector.getVillageId(villager);
+            if (villageId != null) {
+                tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, false);
+                LOGGER.debug("Villager {} assigned to village: {}", villager.getId(), villageId);
+                NamingService.assignRandomVillagerNameIfNeeded(villager);
+            } else if (attempts < MAX_ASSIGN_ATTEMPTS) {
+                PENDING_ASSIGNMENTS.addLast(pending);
+                LOGGER.debug("Villager {} re-queued for assignment attempt {}/{} (queue size={})", villager.getId(), attempts, MAX_ASSIGN_ATTEMPTS, PENDING_ASSIGNMENTS.size());
+            } else {
+                tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, false);
+                tag.putBoolean(VWAM_EVALUATED_NBT, true);
+                LOGGER.debug("Villager {} assignment attempts exhausted; keeping unassigned", villager.getId());
+            }
+
+            processed++;
+        }
+    }
+
+    @SubscribeEvent
     public void onVillagerFinalizeSpawn(FinalizeSpawnEvent event) {
-        if (!(event.getEntity() instanceof Villager villager)) {
+        if (!(event.getEntity() instanceof Villager villager) || !VillageEntityRules.isVillageVillager(villager)) {
             return;
         }
 
@@ -100,6 +197,9 @@ public class VillagerEvents {
         if (!(event.getChild() instanceof Villager child)) {
             return;
         }
+        if (!VillageEntityRules.isVillageVillager(parentA) || !VillageEntityRules.isVillageVillager(parentB) || !VillageEntityRules.isVillageVillager(child)) {
+            return;
+        }
 
         if (!VillageDetector.isPartOfVillage(parentA) || !VillageDetector.isPartOfVillage(parentB)) {
             return;
@@ -117,6 +217,8 @@ public class VillagerEvents {
         tag.putString(VILLAGE_NAME_NBT, villageName);
         tag.putBoolean(VWAM_EVALUATED_NBT, true);
         tag.putBoolean(VWAM_NATIVE_CANDIDATE_NBT, true);
+
+        NamingService.assignChildName(child, parentA, parentB);
     }
 
     /**
@@ -133,13 +235,30 @@ public class VillagerEvents {
         }
 
         // Check if target is a villager
-        if (!(event.getTarget() instanceof Villager)) {
+        if (!(event.getTarget() instanceof Villager villager)) {
             LOGGER.debug("EntityInteract target is not a Villager: {}", event.getTarget().getClass().getSimpleName());
             return;
         }
 
-        Villager villager = (Villager) event.getTarget();
+        if (!VillageEntityRules.isVillageVillager(villager)) {
+            LOGGER.debug("EntityInteract target {} is not enabled as village villager type", villager.getType());
+            return;
+        }
+
         LOGGER.debug("Player {} clicked on villager {}", event.getEntity().getName().getString(), villager.getId());
+
+        // Definitive creation/assignment path to ensure custom trading works even if queue is pending.
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            var registry = VillageDetector.getRegistry();
+            long startNs = System.nanoTime();
+            String discoveredVillage = registry.discoverVillageAt(serverLevel, villager.blockPosition());
+            long discoverMs = (System.nanoTime() - startNs) / 1_000_000L;
+            LOGGER.debug("Interact-time village discovery for villager {} => {} ({} ms)", villager.getId(), discoveredVillage, discoverMs);
+            if (discoveredVillage != null) {
+                boolean assigned = registry.assignVillagerToKnownVillage(villager, serverLevel, discoveredVillage, !VillageSavedData.get(serverLevel).isBootstrapComplete());
+                LOGGER.debug("Interact-time assignment villager {} -> {} => {}", villager.getId(), discoveredVillage, assigned);
+            }
+        }
 
         // Check if this villager is part of a village
         if (!VillageDetector.isPartOfVillage(villager)) {
@@ -150,22 +269,37 @@ public class VillagerEvents {
         // Check villager routine status - can only trade if socialized
         if (!VillagerRoutineEventHandler.canVillagerTrade(villager)) {
             LOGGER.debug("Villager {} cannot trade - not socialized yet", villager.getId());
-            // Optionally prevent the trade interaction here
-            // For now, we'll allow vanilla handling as a fallback
+            // Soft gate for now; schedule gate below is strict.
         }
 
         String villageIdStr = VillageDetector.getVillageId(villager);
         String villageName = VillageDetector.getVillageName(villager);
         LOGGER.debug("Villager {} is part of village: {} ({})", villager.getId(), villageIdStr, villageName);
 
-        // Trigger daily routine checks if this is first work attempt
-        VillagerRoutineEventHandler.onVillagerFirstWorkAttempt(villager);
-
         // Only proceed if player is a ServerPlayer
         if (!(event.getEntity() instanceof ServerPlayer serverPlayer)) {
             LOGGER.warn("Interacting entity is not a ServerPlayer");
             return;
         }
+
+        // Schedule-based interaction gate (strict).
+        long dayTime = event.getLevel().getDayTime() % 24000L;
+        GlobalVillagerScheduleConfig globalSchedule = RegistryHandler.getInstance().getGlobalVillagerScheduleConfig();
+        if (globalSchedule.isSleepTime(dayTime)) {
+            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§eThis villager is trying to sleep.§r"), true);
+            ReputationEventHandler.onVillagerSleepTradeAttempt(serverPlayer, villager);
+            event.setCanceled(true);
+            return;
+        }
+        if (!globalSchedule.isWorkTime(dayTime)) {
+            String window = formatWorkWindow(globalSchedule.getWorkStart(), globalSchedule.getWorkEnd());
+            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§eCome back during working hours: " + window + "§r"), true);
+            event.setCanceled(true);
+            return;
+        }
+
+        // Trigger daily routine checks if this is first work attempt
+        VillagerRoutineEventHandler.onVillagerFirstWorkAttempt(villager);
 
         // Convert village ID string to ResourceLocation
         ResourceLocation villageId = ResourceLocation.fromNamespaceAndPath("vwam", villageIdStr);
@@ -217,7 +351,9 @@ public class VillagerEvents {
                         0.1f, // tradeDiscountPerStep
                         2.0f, // heroBuffMultiplier
                         24, // heroBuffDurationHours
-                        160 // villageDetectionRadius
+                        160, // villageDetectionRadius
+                        true, // enable random villager names
+                        true // enable random village names
                 );
                 // Register the configuration so it can be found when trades are executed
                 RegistryHandler.getInstance().registerVillageConfiguration(villageConfig);
@@ -446,6 +582,18 @@ public class VillagerEvents {
                 VillagerRoutineEventHandler.onVillagerSleep(villager);
             }
         }
+    }
+
+    private static String formatWorkWindow(int startTick, int endTick) {
+        return formatTickAsClock(startTick) + " - " + formatTickAsClock(endTick);
+    }
+
+    private static String formatTickAsClock(int tick) {
+        int normalized = ((tick % 24000) + 24000) % 24000;
+        int totalMinutes = (int) Math.floor((normalized / 1000.0) * 60.0);
+        int hour24 = (6 + (totalMinutes / 60)) % 24;
+        int minute = totalMinutes % 60;
+        return String.format("%02d:%02d", hour24, minute);
     }
 
     /**

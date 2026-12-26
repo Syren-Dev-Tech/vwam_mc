@@ -21,12 +21,14 @@ public class VillagerRoutineStatus {
     private static final String NBT_RESTED = "VWAM_Rested";
     private static final String NBT_SOCIALIZED = "VWAM_Socialized";
     private static final String NBT_ABLE_TO_WORK = "VWAM_AbleToWork";
+    private static final String NBT_WORKSHOP_CHECKED = "VWAM_WorkshopChecked";
     private static final String NBT_LAST_RESET = "VWAM_LastResetDay";
     
     private final Villager villager;
     private boolean rested = false;
     private boolean socialized = false;
     private boolean ableToWork = false;
+    private boolean workshopChecked = false;
     private long lastResetDay = -1;
     
     /**
@@ -45,6 +47,7 @@ public class VillagerRoutineStatus {
         this.rested = tag.getBoolean(NBT_RESTED);
         this.socialized = tag.getBoolean(NBT_SOCIALIZED);
         this.ableToWork = tag.getBoolean(NBT_ABLE_TO_WORK);
+        this.workshopChecked = tag.getBoolean(NBT_WORKSHOP_CHECKED);
         this.lastResetDay = tag.getLong(NBT_LAST_RESET);
     }
     
@@ -56,6 +59,7 @@ public class VillagerRoutineStatus {
         tag.putBoolean(NBT_RESTED, rested);
         tag.putBoolean(NBT_SOCIALIZED, socialized);
         tag.putBoolean(NBT_ABLE_TO_WORK, ableToWork);
+        tag.putBoolean(NBT_WORKSHOP_CHECKED, workshopChecked);
         tag.putLong(NBT_LAST_RESET, lastResetDay);
     }
     
@@ -82,6 +86,7 @@ public class VillagerRoutineStatus {
         if (!rested) {
             LOGGER.debug("Villager {} is now rested", villager.getId());
             rested = true;
+            workshopChecked = false; // sleep resets workshop-check gate
             saveToNBT();
         }
     }
@@ -134,6 +139,17 @@ public class VillagerRoutineStatus {
         return can;
     }
     
+    public boolean hasCheckedWorkshopToday() {
+        return workshopChecked;
+    }
+
+    public void markWorkshopChecked() {
+        if (!workshopChecked) {
+            workshopChecked = true;
+            saveToNBT();
+        }
+    }
+
     // Getters for individual statuses
     public boolean isRested() {
         return rested;
@@ -151,7 +167,7 @@ public class VillagerRoutineStatus {
      * Get status string for debugging
      */
     public String getStatusString() {
-        return String.format("Rested: %s, Socialized: %s, AbleToWork: %s",
-            rested, socialized, ableToWork);
+        return String.format("Rested: %s, Socialized: %s, AbleToWork: %s, WorkshopChecked: %s",
+            rested, socialized, ableToWork, workshopChecked);
     }
 }

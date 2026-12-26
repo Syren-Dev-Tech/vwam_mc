@@ -8,6 +8,8 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,6 +25,7 @@ import java.util.UUID;
  */
 public class VillageSavedData extends SavedData {
     private static final String DATA_NAME = "vwam_villages";
+    private static final Logger LOGGER = LoggerFactory.getLogger("VillageSavedData");
 
     private static final String TAG_NEXT_ID = "NextVillageId";
     private static final String TAG_VILLAGES = "Villages";
@@ -120,6 +123,7 @@ public class VillageSavedData extends SavedData {
         StoredVillage created = new StoredVillage(villageId, displayName, center);
         villages.put(villageId, created);
         setDirty();
+        LOGGER.debug("Created saved village {} named '{}' at {}", villageId, displayName, center);
         return created;
     }
 
@@ -154,6 +158,7 @@ public class VillageSavedData extends SavedData {
 
         if (village.memberVillagers.add(villagerId)) {
             setDirty();
+            LOGGER.debug("Associated villager {} with village {}", villagerId, villageId);
         }
     }
 
@@ -169,6 +174,7 @@ public class VillageSavedData extends SavedData {
     public void setVillageName(String villageId, String displayName) {
         StoredVillage village = villages.get(villageId);
         if (village != null && !village.displayName.equals(displayName)) {
+            LOGGER.debug("Renaming village {} from '{}' to '{}'", villageId, village.displayName, displayName);
             village.displayName = displayName;
             setDirty();
         }
@@ -184,6 +190,7 @@ public class VillageSavedData extends SavedData {
             village.stockpile.clear();
             village.stockpile.putAll(stockpile);
             setDirty();
+            LOGGER.debug("Updated saved stockpile for village {} (entries={})", villageId, stockpile.size());
         }
     }
 

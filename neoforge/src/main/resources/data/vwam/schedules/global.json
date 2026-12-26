@@ -1,0 +1,8 @@
+{
+    "sleep_start": 14000,
+    "sleep_end": 24000,
+    "work_start": 2000,
+    "work_end": 8000,
+    "social_start": 8000,
+    "social_end": 11000
+}

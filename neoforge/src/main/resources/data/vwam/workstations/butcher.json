@@ -1,5 +1,5 @@
 {
-  "block": "minecraft:smoker",
-  "display_name": "Smoker",
-  "is_poi": true
+    "block": "minecraft:smoker",
+    "display_name": "Smoker",
+    "is_poi": true
 }

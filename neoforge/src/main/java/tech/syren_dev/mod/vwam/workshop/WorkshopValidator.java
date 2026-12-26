@@ -3,13 +3,13 @@ package tech.syren_dev.mod.vwam.workshop;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.level.block.CraftingTableBlock;
 import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.BarrelBlock;
-import net.minecraft.world.level.block.CarpetBlock;
+import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,13 +64,13 @@ public class WorkshopValidator {
         List<BlockPos> darkBlocks = checkLighting(level, workstationPos);
         if (!darkBlocks.isEmpty()) {
             failureReasons.add(String.format("Insufficient lighting: %d blocks have light level <= %d", darkBlocks.size(), MIN_LIGHT_LEVEL));
-            return new WorkshopValidationResult(false, workstationPos, failureReasons);
+            return new WorkshopValidationResult(false, workstationPos, failureReasons, darkBlocks);
         }
 
-        // Rule 6: Check for 3x3 free space around workstation
-        List<BlockPos> blockedSpaces = checkFreeSpace(level, workstationPos);
-        if (!blockedSpaces.isEmpty()) {
-            failureReasons.add(String.format("Insufficient free space: %d blocks are occupied in the 3x3 area", blockedSpaces.size()));
+        // Rule 6: Check for contiguous free space around workstation
+        FreeSpaceAnalysis freeSpace = analyzeFreeSpace(level, workstationPos);
+        if (!freeSpace.hasRequiredSpace()) {
+            failureReasons.add(String.format("Insufficient free space: need >=5 contiguous free spaces (free=%d, largest_group=%d)", freeSpace.freeCount(), freeSpace.largestConnectedGroupSize()));
             return new WorkshopValidationResult(false, workstationPos, failureReasons);
         }
 
@@ -113,11 +113,17 @@ public class WorkshopValidator {
 
         for (int x = -1; x <= 1; x++) {
             for (int z = -1; z <= 1; z++) {
-                BlockPos checkPos = workstationPos.offset(x, 0, z);
-                int lightLevel = level.getMaxLocalRawBrightness(checkPos);
+                // Evaluate the villager standing space (feet block), not the floor block.
+                BlockPos standPos = workstationPos.offset(x, 1, z);
 
+                // Ignore non-pathable spaces (solid blocks, enclosed spaces, pits without support, etc.)
+                if (!isPathableVillagerSpace(level, standPos)) {
+                    continue;
+                }
+
+                int lightLevel = level.getMaxLocalRawBrightness(standPos);
                 if (lightLevel <= MIN_LIGHT_LEVEL) {
-                    darkBlocks.add(checkPos);
+                    darkBlocks.add(standPos);
                 }
             }
         }
@@ -125,44 +131,104 @@ public class WorkshopValidator {
         return darkBlocks;
     }
 
+    private static boolean isPathableVillagerSpace(Level level, BlockPos standPos) {
+        BlockPos below = standPos.below();
+
+        // Must have support below.
+        if (!level.getBlockState(below).isFaceSturdy(level, below, net.minecraft.core.Direction.UP)) {
+            return false;
+        }
+
+        // Feet and head spaces must be non-solid/pathable.
+        var feet = level.getBlockState(standPos);
+        var head = level.getBlockState(standPos.above());
+
+        if (!feet.isPathfindable(PathComputationType.LAND) || !head.isPathfindable(PathComputationType.LAND)) {
+            return false;
+        }
+
+        return true;
+    }
+
     /**
-     * Rule 6: Check for free space in 3x3 area around workstation The workstation itself can be occupied, but the surrounding area should be free Returns list of occupied blocks
+     * Rule 6: Need at least 5 contiguous free spaces in the 3x3 ring around workstation.
+     * The center is the workstation itself.
      */
-    private static List<BlockPos> checkFreeSpace(Level level, BlockPos workstationPos) {
-        List<BlockPos> blockedSpaces = new ArrayList<>();
+    private static FreeSpaceAnalysis analyzeFreeSpace(Level level, BlockPos workstationPos) {
+        List<BlockPos> freeSpaces = new ArrayList<>();
 
         for (int x = -1; x <= 1; x++) {
-            for (int y = 0; y <= 1; y++) { // Check above and at workstation level
-                for (int z = -1; z <= 1; z++) {
-                    // Skip the workstation block itself
-                    if (x == 0 && y == 0 && z == 0) {
-                        continue;
-                    }
+            for (int z = -1; z <= 1; z++) {
+                if (x == 0 && z == 0) {
+                    continue;
+                }
 
-                    BlockPos checkPos = workstationPos.offset(x, y, z);
-                    Block block = level.getBlockState(checkPos).getBlock();
-
-                    // Check if block is solid (not replaceable blocks like tall grass, flowers, etc.)
-                    if (isSolidBlock(block)) {
-                        blockedSpaces.add(checkPos);
-                    }
+                BlockPos feetPos = workstationPos.offset(x, 0, z);
+                if (isFreeWorkshopSpace(level, feetPos)) {
+                    freeSpaces.add(feetPos);
                 }
             }
         }
 
-        return blockedSpaces;
+        int largest = largestConnectedGroup(freeSpaces);
+        return new FreeSpaceAnalysis(freeSpaces.size(), largest);
     }
 
-    /**
-     * Check if a block is solid (not replaceable or passable)
-     */
-    private static boolean isSolidBlock(Block block) {
-        // Check if it's air or carpet (known passable blocks)
-        if (block == Blocks.AIR || block instanceof CarpetBlock) {
-            return false; // Not solid
+    private static boolean isFreeWorkshopSpace(Level level, BlockPos feetPos) {
+        BlockPos headPos = feetPos.above();
+        BlockPos belowPos = feetPos.below();
+
+        var feetState = level.getBlockState(feetPos);
+        var headState = level.getBlockState(headPos);
+
+        boolean feetPass = feetState.isPathfindable(PathComputationType.LAND)
+                || RegistryHandler.getInstance().getWorkshopSpaceConfig().isBypassBlock(feetState.getBlock());
+        boolean headPass = headState.isPathfindable(PathComputationType.LAND)
+                || RegistryHandler.getInstance().getWorkshopSpaceConfig().isBypassBlock(headState.getBlock());
+        boolean hasSupport = level.getBlockState(belowPos).isFaceSturdy(level, belowPos, net.minecraft.core.Direction.UP);
+
+        return feetPass && headPass && hasSupport;
+    }
+
+    private static int largestConnectedGroup(List<BlockPos> freeSpaces) {
+        if (freeSpaces.isEmpty()) {
+            return 0;
         }
-        // All other blocks are considered solid for our purposes
-        return true;
+
+        Set<BlockPos> unvisited = new HashSet<>(freeSpaces);
+        int best = 0;
+
+        while (!unvisited.isEmpty()) {
+            BlockPos start = unvisited.iterator().next();
+            int size = 0;
+            java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+            queue.add(start);
+            unvisited.remove(start);
+
+            while (!queue.isEmpty()) {
+                BlockPos p = queue.poll();
+                size++;
+
+                BlockPos[] neighbors = new BlockPos[] {p.north(), p.south(), p.east(), p.west()};
+                for (BlockPos n : neighbors) {
+                    if (unvisited.remove(n)) {
+                        queue.add(n);
+                    }
+                }
+            }
+
+            if (size > best) {
+                best = size;
+            }
+        }
+
+        return best;
+    }
+
+    private record FreeSpaceAnalysis(int freeCount, int largestConnectedGroupSize) {
+        boolean hasRequiredSpace() {
+            return freeCount >= 5 && largestConnectedGroupSize >= 5;
+        }
     }
 
     /**

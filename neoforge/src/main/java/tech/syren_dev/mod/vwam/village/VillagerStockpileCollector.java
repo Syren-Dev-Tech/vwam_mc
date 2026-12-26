@@ -21,7 +21,7 @@ import java.util.*;
 public class VillagerStockpileCollector {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerStockpileCollector");
     
-    // NBT key for storing the last known inventory state (serialized item counts)
+    // Legacy key retained for backward compatibility cleanup
     private static final String NBT_INVENTORY_TRACKING = "VWAM_InventoryTracking";
     
     /**
@@ -35,64 +35,45 @@ public class VillagerStockpileCollector {
      */
     public static boolean collectItemsFromVillager(Villager villager, VillageStockpile stockpile) {
         boolean itemsTransferred = false;
-        CompoundTag villagerTag = villager.getPersistentData();
-        
-        // Get or create inventory tracking data
-        CompoundTag inventoryTracking;
-        if (villagerTag.contains(NBT_INVENTORY_TRACKING, Tag.TAG_COMPOUND)) {
-            inventoryTracking = villagerTag.getCompound(NBT_INVENTORY_TRACKING);
-        } else {
-            inventoryTracking = new CompoundTag();
-        }
-        
-        // Check each slot in the villager's inventory
+
         for (int slot = 0; slot < villager.getInventory().getContainerSize(); slot++) {
             ItemStack stack = villager.getInventory().getItem(slot);
-            
             if (stack.isEmpty()) {
-                // Clear tracking for this slot if it's now empty
-                inventoryTracking.remove("slot_" + slot);
                 continue;
             }
-            
-            // Get the item's registry name
+
             ResourceLocation itemRegistry = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (itemRegistry == null) {
-                LOGGER.debug("Could not find registry name for item {}", stack.getItem());
                 continue;
             }
             String itemId = itemRegistry.toString();
-            
-            int currentCount = stack.getCount();
-            int trackedCount = inventoryTracking.getInt("slot_" + slot + "_count");
-            
-            // Check if this item is new or increased
-            if (currentCount > trackedCount) {
-                int quantityAdded = currentCount - trackedCount;
-                
-                // Add to stockpile
-                stockpile.addItems(itemId, quantityAdded);
-                
-                LOGGER.debug("Villager {} picked up {} x{} - added to stockpile", 
-                    villager.getId(), itemId, quantityAdded);
-                
-                // Remove from villager inventory
-                stack.shrink(quantityAdded);
-                if (stack.isEmpty()) {
-                    villager.getInventory().setItem(slot, ItemStack.EMPTY);
-                }
-                
-                itemsTransferred = true;
+
+            int amount = stack.getCount();
+            if (amount <= 0) {
+                continue;
             }
-            
-            // Update tracked count for next check
-            inventoryTracking.putInt("slot_" + slot + "_count", stack.getCount());
-            inventoryTracking.putString("slot_" + slot + "_item", itemId);
+
+            int oldStock = stockpile.getQuantity(itemId);
+            stockpile.addItems(itemId, amount);
+            int newStock = stockpile.getQuantity(itemId);
+
+            VillageWorkEffects.playWorkComplete(villager);
+
+            String villageId = stockpile.getVillageId() != null ? stockpile.getVillageId().toString() : "unknown";
+            String villagerName = villager.hasCustomName() && villager.getCustomName() != null ? villager.getCustomName().getString() : "Villager#" + villager.getId();
+            LOGGER.debug("Collect all: villager='{}' id={} item={} amount={} village={} stock:{}->{}",
+                    villagerName, villager.getId(), itemId, amount, villageId, oldStock, newStock);
+
+            villager.getInventory().setItem(slot, ItemStack.EMPTY);
+            itemsTransferred = true;
         }
-        
-        // Save updated tracking state
-        villagerTag.put(NBT_INVENTORY_TRACKING, inventoryTracking);
-        
+
+        // Cleanup legacy tracking blob if present
+        CompoundTag villagerTag = villager.getPersistentData();
+        if (villagerTag.contains(NBT_INVENTORY_TRACKING, Tag.TAG_COMPOUND)) {
+            villagerTag.remove(NBT_INVENTORY_TRACKING);
+        }
+
         return itemsTransferred;
     }
     
@@ -129,29 +110,11 @@ public class VillagerStockpileCollector {
      * Check if a villager's inventory has changed since the last check
      */
     public static boolean hasInventoryChanged(Villager villager) {
-        CompoundTag villagerTag = villager.getPersistentData();
-        
-        if (!villagerTag.contains(NBT_INVENTORY_TRACKING, Tag.TAG_COMPOUND)) {
-            // No tracking data yet, so it's a first check
-            return villager.getInventory().getContainerSize() > 0;
-        }
-        
-        CompoundTag inventoryTracking = villagerTag.getCompound(NBT_INVENTORY_TRACKING);
-        
-        // Check each slot for changes
         for (int slot = 0; slot < villager.getInventory().getContainerSize(); slot++) {
-            ItemStack stack = villager.getInventory().getItem(slot);
-            int trackedCount = inventoryTracking.getInt("slot_" + slot + "_count");
-            
-            if (stack.isEmpty() && trackedCount > 0) {
-                return true;  // Item was removed
-            }
-            
-            if (!stack.isEmpty() && stack.getCount() != trackedCount) {
-                return true;  // Item count changed
+            if (!villager.getInventory().getItem(slot).isEmpty()) {
+                return true;
             }
         }
-        
         return false;
     }
 }

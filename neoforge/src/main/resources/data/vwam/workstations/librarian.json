@@ -1,5 +1,5 @@
 {
-  "block": "minecraft:lectern",
-  "display_name": "Lectern",
-  "is_poi": true
+    "block": "minecraft:lectern",
+    "display_name": "Lectern",
+    "is_poi": true
 }

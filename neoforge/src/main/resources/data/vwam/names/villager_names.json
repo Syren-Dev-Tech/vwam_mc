@@ -1,0 +1,42 @@
+{
+    "first_names": [
+        "John",
+        "Mary",
+        "Elena",
+        "Thomas",
+        "Ava",
+        "Noah",
+        "Iris",
+        "Elias",
+        "Lucas",
+        "Amelia",
+        "Mara",
+        "Henry",
+        "Clara",
+        "Owen",
+        "Nora"
+    ],
+    "last_names": [
+        "Miller",
+        "Baker",
+        "Smith",
+        "Cooper",
+        "Carter",
+        "Fletcher",
+        "Turner",
+        "Wright",
+        "Porter",
+        "Shepherd",
+        "Sawyer",
+        "Bennett"
+    ],
+    "suffixes": [
+        "II",
+        "III",
+        "IV",
+        "V",
+        "VI"
+    ],
+    "base_suffix_chance": 0.1,
+    "inherited_suffix_chance": 0.55
+}

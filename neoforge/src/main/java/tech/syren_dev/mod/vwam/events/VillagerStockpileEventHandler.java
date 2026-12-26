@@ -22,7 +22,7 @@ public class VillagerStockpileEventHandler {
     
     // Check inventory every N ticks (20 ticks = 1 second)
     // Using 100 ticks = 5 seconds to avoid too frequent checks
-    private static final int CHECK_INTERVAL_TICKS = 100;
+    private static final int CHECK_INTERVAL_TICKS = 20;
     private static int tickCounter = 0;
     
     /**

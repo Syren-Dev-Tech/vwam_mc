@@ -1,0 +1,38 @@
+{
+    "default_actions": [],
+    "professions": {
+        "minecraft:farmer": [
+            {
+                "id": "farmer_harvest_wheat",
+                "type": "harvest_crop",
+                "item": "minecraft:wheat",
+                "amount": 2,
+                "interval_ticks": 600,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:librarian": [
+            {
+                "id": "librarian_produce_paper",
+                "type": "produce_item",
+                "item": "minecraft:paper",
+                "amount": 1,
+                "interval_ticks": 900,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:butcher": [
+            {
+                "id": "butcher_tend_animals",
+                "type": "tend_animals",
+                "item": "minecraft:leather",
+                "amount": 1,
+                "interval_ticks": 1200,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ]
+    }
+}

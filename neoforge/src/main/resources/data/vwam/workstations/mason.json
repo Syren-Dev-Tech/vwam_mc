@@ -1,5 +1,5 @@
 {
-  "block": "minecraft:stonecutter",
-  "display_name": "Stonecutter",
-  "is_poi": true
+    "block": "minecraft:stonecutter",
+    "display_name": "Stonecutter",
+    "is_poi": true
 }

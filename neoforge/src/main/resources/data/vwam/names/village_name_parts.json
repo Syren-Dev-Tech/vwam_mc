@@ -1,0 +1,160 @@
+{
+    "default": {
+        "prefixes": [
+            "New",
+            "Old",
+            "North",
+            "South",
+            "East",
+            "West",
+            "Great"
+        ],
+        "cores": [
+            "Oak",
+            "Stone",
+            "Willow",
+            "Maple",
+            "Sun",
+            "Moon",
+            "River"
+        ],
+        "suffixes": [
+            "ton",
+            "vale",
+            "ford",
+            "stead",
+            "field",
+            "brook"
+        ]
+    },
+    "biome_parts": {
+        "plains": {
+            "prefixes": [
+                "Golden",
+                "Wide"
+            ],
+            "cores": [
+                "Meadow",
+                "Field"
+            ],
+            "suffixes": [
+                "shire",
+                "plain"
+            ]
+        },
+        "desert": {
+            "prefixes": [
+                "Sun",
+                "Dust"
+            ],
+            "cores": [
+                "Dune",
+                "Sand"
+            ],
+            "suffixes": [
+                "reach",
+                "rest"
+            ]
+        },
+        "snow": {
+            "prefixes": [
+                "Frost",
+                "White"
+            ],
+            "cores": [
+                "Ice",
+                "Winter"
+            ],
+            "suffixes": [
+                "hold",
+                "haven"
+            ]
+        },
+        "taiga": {
+            "prefixes": [
+                "Pine",
+                "Cold"
+            ],
+            "cores": [
+                "Spruce",
+                "Fir"
+            ],
+            "suffixes": [
+                "watch",
+                "holm"
+            ]
+        },
+        "savanna": {
+            "prefixes": [
+                "Amber",
+                "Dry"
+            ],
+            "cores": [
+                "Acacia",
+                "Steppe"
+            ],
+            "suffixes": [
+                "point",
+                "ridge"
+            ]
+        }
+    },
+    "feature_parts": {
+        "forest": {
+            "prefixes": [
+                "Green",
+                "Wood"
+            ],
+            "cores": [
+                "Leaf",
+                "Grove"
+            ],
+            "suffixes": [
+                "wood",
+                "grove"
+            ]
+        },
+        "lake": {
+            "prefixes": [
+                "Blue",
+                "Still"
+            ],
+            "cores": [
+                "Water",
+                "Mirror"
+            ],
+            "suffixes": [
+                "mere",
+                "lake"
+            ]
+        },
+        "river": {
+            "prefixes": [
+                "Silver",
+                "Flow"
+            ],
+            "cores": [
+                "Current",
+                "Stream"
+            ],
+            "suffixes": [
+                "bank",
+                "ford"
+            ]
+        },
+        "mountain": {
+            "prefixes": [
+                "High",
+                "Stone"
+            ],
+            "cores": [
+                "Peak",
+                "Cliff"
+            ],
+            "suffixes": [
+                "crest",
+                "pass"
+            ]
+        }
+    }
+}

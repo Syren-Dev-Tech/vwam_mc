@@ -17,6 +17,7 @@ public class WorkshopValidationResult {
     private final float beautyScore;
     private final List<BlockPos> supportStations;
     private final List<BlockPos> storageBlocks;
+    private final List<BlockPos> lowLightBlocks;
 
     public WorkshopValidationResult(
             boolean valid,
@@ -32,6 +33,7 @@ public class WorkshopValidationResult {
         this.beautyScore = beautyScore;
         this.supportStations = supportStations != null ? supportStations : new ArrayList<>();
         this.storageBlocks = storageBlocks != null ? storageBlocks : new ArrayList<>();
+        this.lowLightBlocks = new ArrayList<>();
         this.failureReasons = new ArrayList<>();
     }
 
@@ -40,6 +42,15 @@ public class WorkshopValidationResult {
             BlockPos workstationPos,
             List<String> failureReasons
     ) {
+        this(valid, workstationPos, failureReasons, new ArrayList<>());
+    }
+
+    public WorkshopValidationResult(
+            boolean valid,
+            BlockPos workstationPos,
+            List<String> failureReasons,
+            List<BlockPos> lowLightBlocks
+    ) {
         this.valid = valid;
         this.workstationPos = workstationPos;
         this.failureReasons = failureReasons != null ? failureReasons : new ArrayList<>();
@@ -47,6 +58,7 @@ public class WorkshopValidationResult {
         this.beautyScore = 0.0f;
         this.supportStations = new ArrayList<>();
         this.storageBlocks = new ArrayList<>();
+        this.lowLightBlocks = lowLightBlocks != null ? lowLightBlocks : new ArrayList<>();
     }
 
     public boolean isValid() {
@@ -79,6 +91,10 @@ public class WorkshopValidationResult {
 
     public List<String> getFailureReasons() {
         return new ArrayList<>(failureReasons);
+    }
+
+    public List<BlockPos> getLowLightBlocks() {
+        return new ArrayList<>(lowLightBlocks);
     }
 
     public void addFailureReason(String reason) {

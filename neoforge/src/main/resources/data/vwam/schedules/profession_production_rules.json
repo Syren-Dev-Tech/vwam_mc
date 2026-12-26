@@ -1,0 +1,42 @@
+{
+    "professions": {
+        "minecraft:farmer": {
+            "expected_workstation": "minecraft:composter",
+            "scan_radius": 16,
+            "nearby_crop_blocks": [
+                "minecraft:wheat",
+                "minecraft:carrots",
+                "minecraft:potatoes",
+                "minecraft:beetroots"
+            ],
+            "min_nearby_crops": 8,
+            "output_seed_item": {
+                "minecraft:wheat": "minecraft:wheat_seeds",
+                "minecraft:carrots": "minecraft:carrot",
+                "minecraft:potatoes": "minecraft:potato",
+                "minecraft:beetroot": "minecraft:beetroot_seeds"
+            }
+        },
+        "minecraft:butcher": {
+            "expected_workstation": "minecraft:smoker",
+            "scan_radius": 16,
+            "output_required_entity": {
+                "minecraft:beef": "minecraft:cow",
+                "minecraft:porkchop": "minecraft:pig",
+                "minecraft:chicken": "minecraft:chicken",
+                "minecraft:mutton": "minecraft:sheep",
+                "minecraft:rabbit": "minecraft:rabbit"
+            }
+        },
+        "minecraft:fisherman": {
+            "expected_workstation": "minecraft:barrel",
+            "scan_radius": 16,
+            "water_requirement": {
+                "size_x": 5,
+                "size_z": 5,
+                "depth": 3,
+                "min_water_blocks": 25
+            }
+        }
+    }
+}

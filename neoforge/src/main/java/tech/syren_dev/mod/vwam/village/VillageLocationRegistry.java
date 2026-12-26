@@ -24,6 +24,7 @@ import java.util.Map;
  */
 public class VillageLocationRegistry {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillageLocationRegistry");
+    private static final long SLOW_OPERATION_WARN_MS = 100L;
 
     // NBT keys on villagers
     private static final String VILLAGE_ID_NBT = "VillageId";
@@ -50,13 +51,17 @@ public class VillageLocationRegistry {
     public String discoverVillageAt(ServerLevel level, BlockPos position) {
         VillageSavedData data = VillageSavedData.get(level);
         int villageRadius = getVillageRadius();
+        LOGGER.debug("Discover village request at {} (radius={})", position, villageRadius);
+
         BlockPos locatedCenter = findNearestVillageStructureCenter(level, position, villageRadius);
         if (locatedCenter == null) {
+            LOGGER.debug("No nearby village structure center found for {}", position);
             return null;
         }
 
-        String villageId = resolveOrCreateVillageForCenter(data, locatedCenter, villageRadius);
+        String villageId = resolveOrCreateVillageForCenter(level, data, locatedCenter, villageRadius);
         ensureVillageRuntimeInitialized(level, villageId);
+        LOGGER.debug("Discover village resolved center {} -> id {}", locatedCenter, villageId);
         return villageId;
     }
 
@@ -73,12 +78,15 @@ public class VillageLocationRegistry {
         // If already tagged, just ensure persistence contains this villager membership.
         if (tag.contains(VILLAGE_ID_NBT)) {
             String existingVillageId = tag.getString(VILLAGE_ID_NBT);
+            String existingVillageName = tag.getString(VILLAGE_NAME_NBT);
+            LOGGER.debug("Villager {} already has village association {} ({})", villager.getId(), existingVillageId, existingVillageName);
             if (!existingVillageId.isEmpty()) {
                 if (data.getStoredVillage(existingVillageId) == null) {
-                    String existingName = tag.getString(VILLAGE_NAME_NBT);
+                    String existingName = existingVillageName;
                     if (existingName == null || existingName.isEmpty()) {
-                        existingName = generateVillageName(villager.blockPosition());
+                        existingName = generateFallbackVillageName(villager.blockPosition());
                     }
+                    LOGGER.debug("Village {} missing from saved data, recreating with name '{}'", existingVillageId, existingName);
                     data.getOrCreateVillage(existingVillageId, existingName, villager.blockPosition());
                 }
                 data.addVillagerMember(existingVillageId, villager.getUUID());
@@ -93,13 +101,26 @@ public class VillageLocationRegistry {
         }
 
         boolean bootstrap = !data.isBootstrapComplete();
+
+        BlockPos villagerPos = villager.blockPosition();
+        int villageRadius = getVillageRadius();
+
+        // First, try to attach to an already-known logical village center (important for reloads,
+        // including unemployed villagers that may not have been tagged yet).
+        String nearestKnownVillage = findNearestKnownVillageId(data, villagerPos, villageRadius);
+        if (nearestKnownVillage != null) {
+            LOGGER.debug("Villager {} near known village {}, assigning without structure locate", villager.getId(), nearestKnownVillage);
+            if (!assignVillagerToKnownVillage(villager, level, nearestKnownVillage, bootstrap)) {
+                tag.putBoolean(VWAM_EVALUATED_NBT, true);
+            }
+            return;
+        }
+
         if (!bootstrap && !tag.getBoolean(VWAM_NATIVE_CANDIDATE_NBT)) {
             tag.putBoolean(VWAM_EVALUATED_NBT, true);
             return;
         }
 
-        BlockPos villagerPos = villager.blockPosition();
-        int villageRadius = getVillageRadius();
         BlockPos locatedCenter = findNearestVillageStructureCenter(level, villagerPos, villageRadius);
 
         if (locatedCenter == null) {
@@ -107,33 +128,29 @@ public class VillageLocationRegistry {
             return;
         }
 
-        String villageId = resolveOrCreateVillageForCenter(data, locatedCenter, villageRadius);
-        VillageSavedData.StoredVillage storedVillage = data.getStoredVillage(villageId);
-
-        if (storedVillage == null) {
+        String villageId = resolveOrCreateVillageForCenter(level, data, locatedCenter, villageRadius);
+        if (!assignVillagerToKnownVillage(villager, level, villageId, bootstrap)) {
             tag.putBoolean(VWAM_EVALUATED_NBT, true);
-            return;
         }
-
-        tagVillagerWithVillage(villager, storedVillage.villageId, storedVillage.displayName);
-        if (bootstrap) {
-            tag.putBoolean(VWAM_ORIGINAL_VILLAGER_NBT, true);
-        }
-        data.addVillagerMember(storedVillage.villageId, villager.getUUID());
-        ensureVillageRuntimeInitialized(level, storedVillage.villageId);
-
-        LOGGER.debug("Tagged villager {} with village {} ({})", villager.getId(), storedVillage.villageId, storedVillage.displayName);
     }
 
     private BlockPos findNearestVillageStructureCenter(ServerLevel level, BlockPos pos, int villageRadius) {
         // Search radius in chunks. Add 1 to avoid truncation edge misses.
         int chunkSearchRadius = Math.max(1, (villageRadius / 16) + 1);
 
+        LOGGER.debug("Locating nearest village structure from {} with chunk radius {}", pos, chunkSearchRadius);
+        long startNs = System.nanoTime();
         BlockPos center = level.findNearestMapStructure(StructureTags.VILLAGE, pos, chunkSearchRadius, false);
+        long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
+        if (elapsedMs > SLOW_OPERATION_WARN_MS) {
+            LOGGER.warn("Slow village locate operation: {} ms at {} (chunkRadius={})", elapsedMs, pos, chunkSearchRadius);
+        }
         if (center == null) {
+            LOGGER.debug("findNearestMapStructure returned null for {}", pos);
             return null;
         }
         if (center.distSqr(pos) > (double) villageRadius * villageRadius) {
+            LOGGER.debug("Located center {} is outside radius {} from {}", center, villageRadius, pos);
             return null;
         }
 
@@ -144,20 +161,22 @@ public class VillageLocationRegistry {
      * Resolve an existing logical village for this center, or create one.
      * If multiple villages are within merge radius, they are merged into one logical village.
      */
-    private String resolveOrCreateVillageForCenter(VillageSavedData data, BlockPos center, int mergeRadius) {
+    private String resolveOrCreateVillageForCenter(ServerLevel level, VillageSavedData data, BlockPos center, int mergeRadius) {
         List<VillageSavedData.StoredVillage> nearby = findVillagesNearCenter(data, center, mergeRadius);
 
         if (nearby.isEmpty()) {
             String villageId = data.createVillageId();
-            String villageName = generateVillageName(center);
+            String villageName = NamingService.generateVillageName(level, center, generateFallbackVillageName(center));
             data.getOrCreateVillage(villageId, villageName, center);
             data.setDirty();
+            LOGGER.debug("Created village {} named '{}' at center {}", villageId, villageName, center);
             return villageId;
         }
 
         VillageSavedData.StoredVillage primary = nearby.get(0);
         if (!primary.centers.contains(center)) {
             primary.centers.add(center);
+            LOGGER.debug("Added additional center {} to village {}", center, primary.villageId);
         }
 
         // Merge other nearby villages into primary
@@ -182,6 +201,27 @@ public class VillageLocationRegistry {
 
         data.putVillage(primary);
         return primary.villageId;
+    }
+
+    private String findNearestKnownVillageId(VillageSavedData data, BlockPos pos, int radius) {
+        double radiusSqr = (double) radius * radius;
+        String bestVillageId = null;
+        double bestDist = Double.MAX_VALUE;
+
+        for (VillageSavedData.StoredVillage village : data.getAllVillages().values().stream().map(v -> data.getStoredVillage(v.villageId)).toList()) {
+            if (village == null) {
+                continue;
+            }
+            for (BlockPos center : village.centers) {
+                double d = center.distSqr(pos);
+                if (d <= radiusSqr && d < bestDist) {
+                    bestDist = d;
+                    bestVillageId = village.villageId;
+                }
+            }
+        }
+
+        return bestVillageId;
     }
 
     private List<VillageSavedData.StoredVillage> findVillagesNearCenter(VillageSavedData data, BlockPos center, int mergeRadius) {
@@ -210,7 +250,7 @@ public class VillageLocationRegistry {
         return nearby;
     }
 
-    private String generateVillageName(BlockPos pos) {
+    private String generateFallbackVillageName(BlockPos pos) {
         String regionName;
         if (pos.getX() >= 0 && pos.getZ() >= 0) {
             regionName = "Northeastern";
@@ -224,6 +264,29 @@ public class VillageLocationRegistry {
 
         int nameIndex = Math.abs((pos.getX() + pos.getZ()) % 100);
         return regionName + " Village " + nameIndex;
+    }
+
+    public boolean assignVillagerToKnownVillage(Villager villager, ServerLevel level, String villageId, boolean markOriginal) {
+        if (villageId == null || villageId.isEmpty()) {
+            return false;
+        }
+
+        VillageSavedData data = VillageSavedData.get(level);
+        VillageSavedData.StoredVillage storedVillage = data.getStoredVillage(villageId);
+        if (storedVillage == null) {
+            return false;
+        }
+
+        tagVillagerWithVillage(villager, storedVillage.villageId, storedVillage.displayName);
+        LOGGER.debug("Applying village tags to villager {} -> {} ({})", villager.getId(), storedVillage.villageId, storedVillage.displayName);
+        if (markOriginal) {
+            villager.getPersistentData().putBoolean(VWAM_ORIGINAL_VILLAGER_NBT, true);
+        }
+        data.addVillagerMember(storedVillage.villageId, villager.getUUID());
+        ensureVillageRuntimeInitialized(level, storedVillage.villageId);
+
+        LOGGER.debug("Tagged villager {} with village {} ({})", villager.getId(), storedVillage.villageId, storedVillage.displayName);
+        return true;
     }
 
     private void tagVillagerWithVillage(Villager villager, String villageId, String displayName) {
@@ -244,6 +307,7 @@ public class VillageLocationRegistry {
         ResourceLocation villageKey = ResourceLocation.fromNamespaceAndPath("vwam", villageId);
 
         if (villageManager.getVillage(villageKey).isPresent()) {
+            LOGGER.debug("Runtime village {} already initialized", villageId);
             return;
         }
 
@@ -272,7 +336,9 @@ public class VillageLocationRegistry {
                         0.1f,
                         2.0f,
                         24,
-                        160
+                        160,
+                        true,
+                        true
                 ));
 
         VillageConfiguration runtimeConfig = new VillageConfiguration(
@@ -292,19 +358,24 @@ public class VillageLocationRegistry {
                 base.getTradeDiscountPerStep(),
                 base.getHeroBuffMultiplier(),
                 base.getHeroBuffDurationHours(),
-                base.getVillageDetectionRadius()
+                base.getVillageDetectionRadius(),
+                base.isRandomVillagerNamesEnabled(),
+                base.isRandomVillageNamesEnabled()
         );
 
         RegistryHandler.getInstance().registerVillageConfiguration(runtimeConfig);
         var village = villageManager.registerVillage(runtimeConfig);
+        LOGGER.debug("Registered runtime village {} named '{}'", villageId, runtimeConfig.getDisplayName());
 
+        int restoredItems = 0;
         for (Map.Entry<String, Integer> entry : storedVillage.stockpile.entrySet()) {
             if (entry.getValue() > 0) {
                 village.getStockpile().addItems(entry.getKey(), entry.getValue());
+                restoredItems++;
             }
         }
 
-        LOGGER.debug("Initialized runtime village {} from saved data", villageId);
+        LOGGER.debug("Initialized runtime village {} from saved data (centers={}, members={}, stockEntries={})", villageId, storedVillage.centers.size(), storedVillage.memberVillagers.size(), restoredItems);
     }
 
     public String getVillageId(Villager villager) {

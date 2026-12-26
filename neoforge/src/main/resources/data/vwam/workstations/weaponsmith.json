@@ -1,5 +1,5 @@
 {
-  "block": "minecraft:grindstone",
-  "display_name": "Grindstone",
-  "is_poi": true
+    "block": "minecraft:grindstone",
+    "display_name": "Grindstone",
+    "is_poi": true
 }
