@@ -1,6 +1,7 @@
 package tech.syren_dev.mod.vwam;
 
 import tech.syren_dev.mod.vwam.client.VillagerHUDRenderer;
+import tech.syren_dev.mod.vwam.command.VwamCommand;
 import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import tech.syren_dev.mod.vwam.events.VillagerEvents;
 import tech.syren_dev.mod.vwam.events.VillagerStockpileEventHandler;
@@ -30,6 +31,7 @@ public class VillagerWorkshops {
 
         // Register server-side event handlers
         NeoForge.EVENT_BUS.register(new VillagerEvents());
+        NeoForge.EVENT_BUS.register(new VwamCommand());
         NeoForge.EVENT_BUS.register(new VillagerRoutineEventHandler());
         NeoForge.EVENT_BUS.register(new VillagerStockpileEventHandler());
         NeoForge.EVENT_BUS.register(new VillagerTradeEventHandler());
