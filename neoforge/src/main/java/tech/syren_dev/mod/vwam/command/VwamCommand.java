@@ -99,7 +99,7 @@ public class VwamCommand {
     }
 
     private static int listVillages(CommandContext<CommandSourceStack> ctx, int page) {
-        Map<String, VillageLocationRegistry.VillageData> villages = VillageLocationRegistry.getInstance().getAllVillages();
+        Map<String, VillageLocationRegistry.VillageData> villages = VillageLocationRegistry.getInstance().getAllVillages(ctx.getSource().getServer().overworld());
 
         if (villages.isEmpty()) {
             ctx.getSource().sendFailure(Component.literal("No saved villages were found."));
@@ -126,7 +126,7 @@ public class VwamCommand {
     }
 
     private static int showVillageInfo(CommandContext<CommandSourceStack> ctx, String villageId) {
-        VillageLocationRegistry.VillageData data = VillageLocationRegistry.getInstance().getVillageData(villageId);
+        VillageLocationRegistry.VillageData data = VillageLocationRegistry.getInstance().getVillageData(ctx.getSource().getServer().overworld(), villageId);
         if (data == null) {
             ctx.getSource().sendFailure(Component.literal("Village not found: " + villageId));
             return 0;

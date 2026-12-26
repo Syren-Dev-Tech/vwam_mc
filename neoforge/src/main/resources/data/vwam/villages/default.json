@@ -13,5 +13,6 @@
   "friendly_threshold": 0.5,
   "trade_discount_per_step": 0.1,
   "hero_buff_multiplier": 2.0,
-  "hero_buff_duration_hours": 24
+  "hero_buff_duration_hours": 24,
+  "village_detection_radius": 160
 }

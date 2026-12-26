@@ -30,6 +30,9 @@ public class VillageConfiguration {
     private final float heroBuffMultiplier;      // Production boost from "hero of village"
     private final int heroBuffDurationHours;     // How long hero buff lasts
 
+    // Village detection configuration
+    private final int villageDetectionRadius;    // Radius used for village center association/merging
+
     public VillageConfiguration(
             ResourceLocation villageId,
             String displayName,
@@ -46,7 +49,8 @@ public class VillageConfiguration {
             float friendlyThreshold,
             float tradeDiscountPerStep,
             float heroBuffMultiplier,
-            int heroBuffDurationHours
+            int heroBuffDurationHours,
+            int villageDetectionRadius
     ) {
         this.villageId = villageId;
         this.displayName = displayName;
@@ -64,6 +68,7 @@ public class VillageConfiguration {
         this.tradeDiscountPerStep = tradeDiscountPerStep;
         this.heroBuffMultiplier = heroBuffMultiplier;
         this.heroBuffDurationHours = heroBuffDurationHours;
+        this.villageDetectionRadius = villageDetectionRadius;
     }
 
     public static VillageConfiguration fromJson(ResourceLocation villageId, JsonObject json) {
@@ -89,6 +94,11 @@ public class VillageConfiguration {
         float heroMult = json.has("hero_buff_multiplier") ? json.get("hero_buff_multiplier").getAsFloat() : 2.0f;
         int heroDuration = json.has("hero_buff_duration_hours") ? json.get("hero_buff_duration_hours").getAsInt() : 24;
 
+        // Detection config
+        int villageDetectionRadius = json.has("village_detection_radius")
+                ? json.get("village_detection_radius").getAsInt()
+                : 160;
+
         return new VillageConfiguration(
                 villageId,
                 displayName,
@@ -105,7 +115,8 @@ public class VillageConfiguration {
                 friendlyThresh,
                 discountPerStep,
                 heroMult,
-                heroDuration
+                heroDuration,
+                villageDetectionRadius
         );
     }
 
@@ -126,4 +137,5 @@ public class VillageConfiguration {
     public float getTradeDiscountPerStep() { return tradeDiscountPerStep; }
     public float getHeroBuffMultiplier() { return heroBuffMultiplier; }
     public int getHeroBuffDurationHours() { return heroBuffDurationHours; }
+    public int getVillageDetectionRadius() { return villageDetectionRadius; }
 }

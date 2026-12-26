@@ -6,6 +6,7 @@ import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import tech.syren_dev.mod.vwam.events.VillagerEvents;
 import tech.syren_dev.mod.vwam.events.VillagerStockpileEventHandler;
 import tech.syren_dev.mod.vwam.events.VillagerTradeEventHandler;
+import tech.syren_dev.mod.vwam.events.VillagePersistenceEventHandler;
 import tech.syren_dev.mod.vwam.network.NetworkHandler;
 import tech.syren_dev.mod.vwam.villager.VillagerRoutineEventHandler;
 import tech.syren_dev.mod.vwam.village.ReputationEventHandler;
@@ -36,6 +37,7 @@ public class VillagerWorkshops {
         NeoForge.EVENT_BUS.register(new VillagerStockpileEventHandler());
         NeoForge.EVENT_BUS.register(new VillagerTradeEventHandler());
         NeoForge.EVENT_BUS.register(new ReputationEventHandler());
+        NeoForge.EVENT_BUS.register(new VillagePersistenceEventHandler());
         NeoForge.EVENT_BUS.register(this);
 
         // Register client-side events through mod bus

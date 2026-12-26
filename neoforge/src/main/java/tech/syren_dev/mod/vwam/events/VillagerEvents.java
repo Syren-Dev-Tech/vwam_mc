@@ -20,12 +20,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
+import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,6 +38,10 @@ import org.slf4j.LoggerFactory;
 public class VillagerEvents {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsEvents");
     private static final String CUSTOM_PROFESSION_NBT = "CustomProfession";
+    private static final String VILLAGE_ID_NBT = "VillageId";
+    private static final String VILLAGE_NAME_NBT = "VillageName";
+    private static final String VWAM_EVALUATED_NBT = "VWAM_VillageEvaluated";
+    private static final String VWAM_NATIVE_CANDIDATE_NBT = "VWAM_VillageNativeCandidate";
 
     @SubscribeEvent
     public void onEntityJoin(EntityJoinLevelEvent event) {
@@ -69,6 +76,47 @@ public class VillagerEvents {
             workshopManager.getWorkshopState(villager);
             LOGGER.debug("Initialized workshop state for villager {}", villager.getId());
         }
+    }
+
+    @SubscribeEvent
+    public void onVillagerFinalizeSpawn(FinalizeSpawnEvent event) {
+        if (!(event.getEntity() instanceof Villager villager)) {
+            return;
+        }
+
+        // Mark naturally-created villagers as candidates for automatic village membership.
+        // This excludes command-created and converted villagers by default.
+        MobSpawnType spawnType = event.getSpawnType();
+        if (spawnType != MobSpawnType.COMMAND && spawnType != MobSpawnType.CONVERSION) {
+            villager.getPersistentData().putBoolean(VWAM_NATIVE_CANDIDATE_NBT, true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onVillagerBabySpawn(BabyEntitySpawnEvent event) {
+        if (!(event.getParentA() instanceof Villager parentA) || !(event.getParentB() instanceof Villager parentB)) {
+            return;
+        }
+        if (!(event.getChild() instanceof Villager child)) {
+            return;
+        }
+
+        if (!VillageDetector.isPartOfVillage(parentA) || !VillageDetector.isPartOfVillage(parentB)) {
+            return;
+        }
+
+        String villageA = VillageDetector.getVillageId(parentA);
+        String villageB = VillageDetector.getVillageId(parentB);
+        if (villageA == null || !villageA.equals(villageB)) {
+            return;
+        }
+
+        String villageName = VillageDetector.getVillageName(parentA);
+        CompoundTag tag = child.getPersistentData();
+        tag.putString(VILLAGE_ID_NBT, villageA);
+        tag.putString(VILLAGE_NAME_NBT, villageName);
+        tag.putBoolean(VWAM_EVALUATED_NBT, true);
+        tag.putBoolean(VWAM_NATIVE_CANDIDATE_NBT, true);
     }
 
     /**
@@ -168,7 +216,8 @@ public class VillagerEvents {
                         0.5f, // friendlyThreshold
                         0.1f, // tradeDiscountPerStep
                         2.0f, // heroBuffMultiplier
-                        24 // heroBuffDurationHours
+                        24, // heroBuffDurationHours
+                        160 // villageDetectionRadius
                 );
                 // Register the configuration so it can be found when trades are executed
                 RegistryHandler.getInstance().registerVillageConfiguration(villageConfig);
