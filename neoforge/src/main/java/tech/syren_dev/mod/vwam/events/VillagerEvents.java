@@ -13,11 +13,13 @@ import tech.syren_dev.mod.vwam.village.ReputationEffects;
 import tech.syren_dev.mod.vwam.village.ReputationEventHandler;
 import tech.syren_dev.mod.vwam.village.NamingService;
 import tech.syren_dev.mod.vwam.village.VillageSavedData;
+import tech.syren_dev.mod.vwam.village.NomadMerchantStockpileManager;
 import tech.syren_dev.mod.vwam.workshop.WorkshopManager;
 import tech.syren_dev.mod.vwam.workshop.WorkshopValidationResult;
 import tech.syren_dev.mod.vwam.villager.VillagerRoutineManager;
 import tech.syren_dev.mod.vwam.villager.VillagerRoutineStatus;
 import tech.syren_dev.mod.vwam.villager.VillagerRoutineEventHandler;
+import tech.syren_dev.mod.vwam.villager.MerchantProgressionManager;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
@@ -63,12 +65,15 @@ public class VillagerEvents {
     private static final String VWAM_NATIVE_CANDIDATE_NBT = "VWAM_VillageNativeCandidate";
     private static final String VWAM_PENDING_ASSIGNMENT_NBT = "VWAM_PendingVillageAssignment";
     private static final String VWAM_ASSIGN_ATTEMPTS_NBT = "VWAM_VillageAssignAttempts";
+    private static final String VWAM_ASSIGN_NEXT_TICK_NBT = "VWAM_VillageAssignNextTick";
     private static final String VWAM_WORKSTATION_X_NBT = "VWAM_WorkstationX";
     private static final String VWAM_WORKSTATION_Y_NBT = "VWAM_WorkstationY";
     private static final String VWAM_WORKSTATION_Z_NBT = "VWAM_WorkstationZ";
 
     private static final int ASSIGNMENTS_PER_TICK = 4;
     private static final int MAX_ASSIGN_ATTEMPTS = 40;
+    private static final int ASSIGNMENT_RETRY_INTERVAL_TICKS = 20;
+    private static final int DISCOVERY_ATTEMPT_INTERVAL = 5;
     private static final Deque<PendingVillager> PENDING_ASSIGNMENTS = new ArrayDeque<>();
 
     private record PendingVillager(ResourceKey<Level> dimension, UUID villagerUuid) {
@@ -80,25 +85,12 @@ public class VillagerEvents {
             if (event.getLevel().isClientSide) {
                 return;
             }
-            ServerLevel serverLevel = (ServerLevel) event.getLevel();
             CompoundTag tag = living.getPersistentData();
 
-            var registry = VillageDetector.getRegistry();
-            String villageId = registry.getVillageId(living);
-            if (villageId == null) {
-                String discoveredVillage = registry.discoverVillageAt(serverLevel, living.blockPosition());
-                if (discoveredVillage != null) {
-                    boolean assigned = registry.assignEntityToKnownVillage(living, serverLevel, discoveredVillage, true);
-                    LOGGER.debug("Village-entity {} ({}) assignment to {} => {}", living.getId(), living.getType(), discoveredVillage, assigned);
-                }
-            }
-
-            if (registry.getVillageId(living) == null && !tag.getBoolean(VWAM_PENDING_ASSIGNMENT_NBT)) {
-                tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, true);
-                tag.putInt(VWAM_ASSIGN_ATTEMPTS_NBT, 0);
-                PENDING_ASSIGNMENTS.addLast(new PendingVillager(serverLevel.dimension(), living.getUUID()));
-                LOGGER.debug("Village-entity {} ({}) queued for village assignment retries (queue size={})", living.getId(), living.getType(), PENDING_ASSIGNMENTS.size());
-            }
+            // Do not queue non-villager entities for background village discovery.
+            // This can create heavy structure-locate pressure during chunk bootstrap.
+            // Village association for modded merchants is resolved lazily on interaction.
+            tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, false);
 
             NamingService.assignRandomVillageEntityNameIfNeeded(living);
 
@@ -112,10 +104,9 @@ public class VillagerEvents {
                 }
             }
 
-            if (tag.contains(CUSTOM_PROFESSION_NBT, Tag.TAG_STRING)) {
-                ResourceLocation professionId = ResourceLocation.parse(tag.getString(CUSTOM_PROFESSION_NBT));
-                assignNearestWorkstationIfPossible(living, professionId);
-            }
+            // Do not scan for workstations here.
+            // Non-villager modded merchants can spawn while surrounding chunks are still loading,
+            // and eager workstation scans can stall chunk loading on the server thread.
             return;
         }
 
@@ -143,8 +134,9 @@ public class VillagerEvents {
             if (!tag.getBoolean(VWAM_PENDING_ASSIGNMENT_NBT)) {
                 tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, true);
                 tag.putInt(VWAM_ASSIGN_ATTEMPTS_NBT, 0);
+                tag.putLong(VWAM_ASSIGN_NEXT_TICK_NBT, serverLevel.getGameTime() + ASSIGNMENT_RETRY_INTERVAL_TICKS);
                 PENDING_ASSIGNMENTS.addLast(new PendingVillager(serverLevel.dimension(), villager.getUUID()));
-                LOGGER.debug("Villager {} queued for village assignment (queue size={})", villager.getId(), PENDING_ASSIGNMENTS.size());
+                LOGGER.debug("Villager {} queued for deferred village assignment (queue size={})", villager.getId(), PENDING_ASSIGNMENTS.size());
             }
 
             // Name assignment does not require village tag; it falls back to default village config toggle.
@@ -168,8 +160,9 @@ public class VillagerEvents {
     @SubscribeEvent
     public void onServerTick(ServerTickEvent.Post event) {
         int processed = 0;
+        int loopBudget = PENDING_ASSIGNMENTS.size();
 
-        while (processed < ASSIGNMENTS_PER_TICK && !PENDING_ASSIGNMENTS.isEmpty()) {
+        while (processed < ASSIGNMENTS_PER_TICK && loopBudget-- > 0 && !PENDING_ASSIGNMENTS.isEmpty()) {
             PendingVillager pending = PENDING_ASSIGNMENTS.pollFirst();
             if (pending == null) {
                 break;
@@ -190,22 +183,42 @@ public class VillagerEvents {
                 continue;
             }
 
+            long now = level.getGameTime();
+            long nextAttemptTick = tag.getLong(VWAM_ASSIGN_NEXT_TICK_NBT);
+            if (nextAttemptTick > now) {
+                PENDING_ASSIGNMENTS.addLast(pending);
+                continue;
+            }
+
+            if (!(living instanceof Villager)) {
+                // Non-villager entities are treated as nomads by default to avoid expensive
+                // structure-locate calls during chunk bootstrap.
+                tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, false);
+                assignNomadVillage(living);
+                NamingService.assignRandomVillageEntityNameIfNeeded(living);
+                processed++;
+                continue;
+            }
+
             int attempts = tag.getInt(VWAM_ASSIGN_ATTEMPTS_NBT) + 1;
             tag.putInt(VWAM_ASSIGN_ATTEMPTS_NBT, attempts);
+            tag.putLong(VWAM_ASSIGN_NEXT_TICK_NBT, now + ASSIGNMENT_RETRY_INTERVAL_TICKS);
 
             try {
                 var registry = VillageDetector.getRegistry();
-                long startNs = System.nanoTime();
-                String discoveredVillage = registry.discoverVillageAt(level, living.blockPosition());
-                long discoverMs = (System.nanoTime() - startNs) / 1_000_000L;
-                LOGGER.debug("Entity {} ({}) discovery result={} ({} ms)", living.getId(), living.getType(), discoveredVillage, discoverMs);
+                String discoveredVillage = null;
+
+                if (attempts == 1 || attempts % DISCOVERY_ATTEMPT_INTERVAL == 0) {
+                    long startNs = System.nanoTime();
+                    discoveredVillage = registry.discoverVillageAt(level, living.blockPosition());
+                    long discoverMs = (System.nanoTime() - startNs) / 1_000_000L;
+                    LOGGER.debug("Entity {} ({}) discovery result={} ({} ms)", living.getId(), living.getType(), discoveredVillage, discoverMs);
+                }
 
                 if (discoveredVillage != null) {
-                    boolean assigned = living instanceof Villager villager ? registry.assignVillagerToKnownVillage(villager, level, discoveredVillage, !VillageSavedData.get(level).isBootstrapComplete()) : registry.assignEntityToKnownVillage(living, level, discoveredVillage, true);
+                    Villager villager = (Villager) living;
+                    boolean assigned = registry.assignVillagerToKnownVillage(villager, level, discoveredVillage, !VillageSavedData.get(level).isBootstrapComplete());
                     LOGGER.debug("Entity {} ({}) assignment to {} => {}", living.getId(), living.getType(), discoveredVillage, assigned);
-                } else if (living instanceof Villager villager) {
-                    registry.detectAndTagVillager(villager, level);
-                    LOGGER.debug("Villager {} fallback detectAndTag attempted", villager.getId());
                 }
             } catch (Exception e) {
                 LOGGER.error("Error assigning entity {} ({}) to village", living.getId(), living.getType(), e);
@@ -221,8 +234,8 @@ public class VillagerEvents {
                 LOGGER.debug("Entity {} ({}) re-queued for assignment attempt {}/{} (queue size={})", living.getId(), living.getType(), attempts, MAX_ASSIGN_ATTEMPTS, PENDING_ASSIGNMENTS.size());
             } else {
                 tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, false);
-                tag.putBoolean(VWAM_EVALUATED_NBT, true);
-                LOGGER.debug("Entity {} ({}) assignment attempts exhausted; keeping unassigned", living.getId(), living.getType());
+                assignNomadVillage(living);
+                LOGGER.debug("Entity {} ({}) assignment attempts exhausted; assigned to nomad", living.getId(), living.getType());
             }
 
             processed++;
@@ -319,10 +332,9 @@ public class VillagerEvents {
             }
         }
 
-        // Check if this villager is part of a village
+        // Villagers outside discovered villages are treated as nomads.
         if (!VillageDetector.isPartOfVillage(villager)) {
-            LOGGER.debug("Villager {} is not part of any village, allowing vanilla interaction", villager.getId());
-            return;
+            assignNomadVillage(villager);
         }
 
         // Check villager routine status - can only trade if socialized
@@ -363,30 +375,32 @@ public class VillagerEvents {
         // Convert village ID string to ResourceLocation
         ResourceLocation villageId = ResourceLocation.fromNamespaceAndPath("vwam", villageIdStr);
 
-        // CHECK PROFESSION - villager must have a valid profession
+        // Compute interaction lock state. We still open VWAM dialog, but disable actions when locked.
         VillagerData villagerData = villager.getVillagerData();
         VillagerProfession vanillaProfession = villagerData.getProfession();
+        boolean interactionLocked = false;
+        String interactionStatus = "What do you want?";
+
         if (vanillaProfession == VillagerProfession.NONE) {
-            LOGGER.debug("Player {} attempted to trade with unemployed villager {}", serverPlayer.getName().getString(), villager.getId());
-            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§cThis villager doesn't have a profession yet!§r"), true // Show above hotbar
-            );
-            return; // Prevent trade interaction
+            LOGGER.debug("Player {} attempted to interact with unemployed villager {}", serverPlayer.getName().getString(), villager.getId());
+            interactionLocked = true;
+            interactionStatus = "This villager doesn't have a profession yet.";
         }
 
-        // CHECK REPUTATION - player must not be too hostile
         if (!ReputationEffects.canPlayerTrade(serverPlayer, villageId)) {
             LOGGER.debug("Player {} cannot trade - reputation is too hostile with village {}", serverPlayer.getName().getString(), villageId);
-            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§cThe villagers won't trade with you - your reputation is too low!§r"), true // Show above hotbar
-            );
-            return; // Prevent trade interaction
+            interactionLocked = true;
+            interactionStatus = "Your reputation is too low for trading or services.";
         }
 
-        // Show reputation info
         LOGGER.debug("Player {} reputation with village {}: {}", serverPlayer.getName().getString(), villageId, ReputationEffects.getReputationStatus(serverPlayer, villageId));
+
+        // Always suppress vanilla trading UI for this flow.
+        event.setCanceled(true);
 
         try {
             // Get configuration and info
-            int villagerLevel = villager.getVillagerData().getLevel();
+            int villagerLevel = MerchantProgressionManager.getLevel(villager);
 
             LOGGER.debug("Attempting to open trade menu for villager {} (level: {}, village: {})", villager.getId(), villagerLevel, villageId);
 
@@ -430,19 +444,22 @@ public class VillagerEvents {
                 professionId = ResourceLocation.parse(professionIdStr);
                 LOGGER.debug("Using custom profession for villager {}: {}", villager.getId(), professionId);
             } else {
-                // Map vanilla profession to our custom profession (already verified not NONE above)
+                // Map vanilla profession to our custom profession when possible.
                 String professionName = mapVanillaProfessionToCustom(vanillaProfession);
                 if (professionName == null) {
-                    LOGGER.debug("Player {} attempted to trade with villager {} that has unmappable profession {}", serverPlayer.getName().getString(), villager.getId(), vanillaProfession);
-                    serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§cThis villager doesn't have a tradeable profession!§r"), true);
-                    return;
-                }
-                professionId = ResourceLocation.fromNamespaceAndPath("vwam", professionName);
-                LOGGER.debug("Mapped vanilla profession {} to custom profession {} for villager {}", vanillaProfession, professionId, villager.getId());
+                    LOGGER.debug("Villager {} has unmappable profession {}", villager.getId(), vanillaProfession);
+                    interactionLocked = true;
+                    if ("What do you want?".equals(interactionStatus)) {
+                        interactionStatus = "This villager doesn't have a tradeable profession.";
+                    }
+                } else {
+                    professionId = ResourceLocation.fromNamespaceAndPath("vwam", professionName);
+                    LOGGER.debug("Mapped vanilla profession {} to custom profession {} for villager {}", vanillaProfession, professionId, villager.getId());
 
-                // Write the profession to NBT so it persists for trade execution
-                tag.putString(CUSTOM_PROFESSION_NBT, professionId.toString());
-                LOGGER.debug("Saved custom profession {} to villager {} NBT", professionId, villager.getId());
+                    // Write the profession to NBT so it persists for trade execution
+                    tag.putString(CUSTOM_PROFESSION_NBT, professionId.toString());
+                    LOGGER.debug("Saved custom profession {} to villager {} NBT", professionId, villager.getId());
+                }
             }
             LOGGER.debug("Profession for villager {}: {}", villager.getId(), professionId);
 
@@ -453,33 +470,39 @@ public class VillagerEvents {
             VillageManager.Village village = villageManager.getVillage(villageId).orElse(null);
             if (village == null) {
                 LOGGER.debug("Village {} not found in manager, registering new village", villageId);
-                // Create a new village using config
                 village = villageManager.registerVillage(villageConfig);
                 LOGGER.debug("Registered new village: {}", villageId);
 
-                // Initialize stockpile with all profession items at baseline amounts
-                initializeVillageStockpile(village, villageConfig);
-            } else {
-                LOGGER.debug("Village {} found, checking if stockpile needs initialization", villageId);
-                // Village exists - check if stockpile is empty and initialize if needed
-                if (village.getStockpile().getAllItems().isEmpty()) {
-                    LOGGER.debug("Village {} has empty stockpile, initializing items", villageId);
+                if (!NomadMerchantStockpileManager.isNomadVillage(villageId)) {
                     initializeVillageStockpile(village, villageConfig);
                 }
+            } else if (!NomadMerchantStockpileManager.isNomadVillage(villageId) && village.getStockpile().getAllItems().isEmpty()) {
+                LOGGER.debug("Village {} has empty stockpile, initializing items", villageId);
+                initializeVillageStockpile(village, villageConfig);
             }
 
             // Serialize stockpile to NBT
             CompoundTag stockpileData = new CompoundTag();
-            tech.syren_dev.mod.vwam.village.VillageStockpile stockpile = village.getStockpile();
-            java.util.Map<String, Integer> allItems = stockpile.getAllItems();
-            for (java.util.Map.Entry<String, Integer> entry : allItems.entrySet()) {
-                stockpileData.putInt(entry.getKey(), entry.getValue());
+            if (NomadMerchantStockpileManager.isNomadVillage(villageId)) {
+                ProfessionTrade professionTrade = RegistryHandler.getInstance().getProfessionTrade(professionId, villagerLevel).orElse(null);
+                NomadMerchantStockpileManager.initializeIfEmpty(villager, professionTrade, villageConfig.getBaseStockAmount());
+                java.util.Map<String, Integer> allItems = NomadMerchantStockpileManager.getAllItems(villager);
+                for (java.util.Map.Entry<String, Integer> entry : allItems.entrySet()) {
+                    stockpileData.putInt(entry.getKey(), entry.getValue());
+                }
+                LOGGER.debug("Nomad merchant {} stockpile has {} items", villager.getId(), allItems.size());
+            } else {
+                tech.syren_dev.mod.vwam.village.VillageStockpile stockpile = village.getStockpile();
+                java.util.Map<String, Integer> allItems = stockpile.getAllItems();
+                for (java.util.Map.Entry<String, Integer> entry : allItems.entrySet()) {
+                    stockpileData.putInt(entry.getKey(), entry.getValue());
+                }
+                LOGGER.debug("Village {} stockpile has {} items", villageId, allItems.size());
             }
-            LOGGER.debug("Village {} stockpile has {} items", villageId, allItems.size());
 
             // Send packet to open the trade screen on client
             LOGGER.debug("Opening trade menu for player {}", serverPlayer.getName().getString());
-            OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(villager.getId(), villageId, villageName, villagerLevel, professionId, stockpileData, "Ready to trade");
+            OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(villager.getId(), villageId, villageName, villagerLevel, professionId, stockpileData, interactionStatus, interactionLocked);
             serverPlayer.connection.send(packet);
             LOGGER.debug("Successfully sent trade menu packet for villager {} (profession: {})", villager.getId(), professionId);
 
@@ -490,6 +513,7 @@ public class VillagerEvents {
                 LOGGER.debug("Cannot open trade - villager {} is already being traded with by another player", villager.getId());
                 serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("\u00a7cThis villager is currently trading with another player!\u00a7r"), true // Show above hotbar
                 );
+                event.setCanceled(true);
                 return; // Prevent trade interaction
             }
             villager.setNoAi(true);
@@ -597,6 +621,8 @@ public class VillagerEvents {
             return "fisherman";
         if (vanillaProfession == VillagerProfession.FLETCHER)
             return "fletcher";
+        if (vanillaProfession == VillagerProfession.MASON)
+            return "mason";
         if (vanillaProfession == VillagerProfession.SHEPHERD)
             return "shepherd";
         if (vanillaProfession == VillagerProfession.TOOLSMITH)
@@ -620,18 +646,13 @@ public class VillagerEvents {
         }
 
         String entityId = BuiltInRegistries.ENTITY_TYPE.getKey(merchant.getType()).toString();
-        MerchantIntegrationConfig.MerchantProfile profile = RegistryHandler.getInstance().getMerchantIntegrationConfig().get(entityId);
+        MerchantIntegrationConfig.MerchantProfile profile = resolveMerchantProfile(merchant, entityId);
         if (profile == null) {
-            LOGGER.debug("No merchant integration profile configured for entity {}", entityId);
+            LOGGER.debug("No merchant profile resolved for entity {}", entityId);
             return false;
         }
 
         ResourceLocation villageId = resolveMerchantVillage(event, merchant);
-        if (villageId == null) {
-            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§eThis merchant is not associated with a village.§r"), true);
-            event.setCanceled(true);
-            return true;
-        }
 
         long dayTime = event.getLevel().getDayTime() % 24000L;
         GlobalVillagerScheduleConfig globalSchedule = RegistryHandler.getInstance().getGlobalVillagerScheduleConfig();
@@ -653,6 +674,7 @@ public class VillagerEvents {
             return true;
         }
 
+        int merchantLevel = MerchantProgressionManager.getLevel(merchant);
         ResourceLocation configuredProfessionId = resolveConfiguredProfessionId(profile);
         ResourceLocation activeProfessionId = configuredProfessionId;
         ProfessionTrade professionTrade;
@@ -676,7 +698,7 @@ public class VillagerEvents {
                 event.setCanceled(true);
                 return true;
             }
-            professionTrade = RegistryHandler.getInstance().getProfessionTrade(activeProfessionId, 1).orElse(null);
+            professionTrade = RegistryHandler.getInstance().getProfessionTrade(activeProfessionId, merchantLevel).orElse(null);
             if (professionTrade == null) {
                 LOGGER.warn("No profession trade found for configured merchant profession {}", activeProfessionId);
                 serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§cMerchant trades are not defined.§r"), true);
@@ -691,28 +713,13 @@ public class VillagerEvents {
             return true;
         }
 
-        if (activeProfessionId != null) {
-            assignNearestWorkstationIfPossible(merchant, activeProfessionId);
-        }
-        if (activeProfessionId != null && !hasValidWorkshopForProfession(merchant, activeProfessionId)) {
-            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§eThis merchant's workshop is not valid yet.§r"), true);
-            event.setCanceled(true);
-            return true;
-        }
-
-        VillageConfiguration villageConfig = RegistryHandler.getInstance().getVillageConfiguration(villageId).orElse(null);
-        if (villageConfig == null) {
-            String fallbackName = villageId.getPath().replace('_', ' ');
-            villageConfig = new VillageConfiguration(villageId, fallbackName, 64, 0.25f, 0.75f, 1.5f, 0.5f, 0.0f, 1.0f, -1.0f, 0.05f, -0.5f, 0.5f, 0.1f, 2.0f, 24, 160, true, true);
-            RegistryHandler.getInstance().registerVillageConfiguration(villageConfig);
-        }
-
+        VillageConfiguration villageConfig = ensureVillageConfigExists(villageId, VillageDetector.getRegistry().getVillageName(merchant));
         VillageManager villageManager = RegistryHandler.getVillageManager();
         VillageManager.Village village = villageManager.getVillage(villageId).orElse(null);
         if (village == null) {
             village = villageManager.registerVillage(villageConfig);
         }
-        if (village.getStockpile().getAllItems().isEmpty()) {
+        if (!NomadMerchantStockpileManager.isNomadVillage(villageId) && village.getStockpile().getAllItems().isEmpty()) {
             initializeVillageStockpile(village, villageConfig);
         }
 
@@ -720,19 +727,42 @@ public class VillagerEvents {
         NamingService.assignRandomVillageEntityNameIfNeeded(merchant);
 
         CompoundTag stockpileData = new CompoundTag();
-        for (var entry : village.getStockpile().getAllItems().entrySet()) {
-            stockpileData.putInt(entry.getKey(), entry.getValue());
+        if (NomadMerchantStockpileManager.isNomadVillage(villageId)) {
+            NomadMerchantStockpileManager.initializeIfEmpty(merchant, professionTrade, villageConfig.getBaseStockAmount());
+            for (var entry : NomadMerchantStockpileManager.getAllItems(merchant).entrySet()) {
+                stockpileData.putInt(entry.getKey(), entry.getValue());
+            }
+        } else {
+            for (var entry : village.getStockpile().getAllItems().entrySet()) {
+                stockpileData.putInt(entry.getKey(), entry.getValue());
+            }
         }
 
-        OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(merchant.getId(), villageId, villageConfig.getDisplayName(), 1, activeProfessionId, stockpileData, buildMerchantStatusMessage(merchant, activeProfessionId));
+        OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(merchant.getId(), villageId, villageConfig.getDisplayName(), merchantLevel, activeProfessionId, stockpileData, buildMerchantStatusMessage(merchant, activeProfessionId));
         serverPlayer.connection.send(packet);
         event.setCanceled(true);
         return true;
     }
 
+    private MerchantIntegrationConfig.MerchantProfile resolveMerchantProfile(LivingEntity merchant, String entityId) {
+        MerchantIntegrationConfig.MerchantProfile configured = RegistryHandler.getInstance().getMerchantIntegrationConfig().get(entityId);
+        if (configured != null) {
+            return configured;
+        }
+
+        // Generic fallback: any entity exposing getOffers() is treated as a merchant profile.
+        MerchantOffers offers = extractMerchantOffers(merchant);
+        if (offers != null) {
+            String defaultPrefix = "vwam:modded/" + entityId.replace(':', '_');
+            return new MerchantIntegrationConfig.MerchantProfile(entityId, defaultPrefix, null, true);
+        }
+
+        return null;
+    }
+
     private ResourceLocation resolveMerchantVillage(PlayerInteractEvent.EntityInteract event, LivingEntity merchant) {
         if (!(event.getLevel() instanceof ServerLevel serverLevel)) {
-            return null;
+            return NomadMerchantStockpileManager.NOMAD_VILLAGE_ID;
         }
 
         var registry = VillageDetector.getRegistry();
@@ -742,13 +772,34 @@ public class VillagerEvents {
         }
 
         String discovered = registry.discoverVillageAt(serverLevel, merchant.blockPosition());
-        if (discovered == null || discovered.isBlank()) {
-            return null;
+        if (discovered != null && !discovered.isBlank()) {
+            boolean assigned = registry.assignEntityToKnownVillage(merchant, serverLevel, discovered, true);
+            LOGGER.debug("Interact-time merchant {} ({}) assignment to {} => {}", merchant.getId(), merchant.getType(), discovered, assigned);
+            return ResourceLocation.fromNamespaceAndPath("vwam", discovered);
         }
 
-        boolean assigned = registry.assignEntityToKnownVillage(merchant, serverLevel, discovered, true);
-        LOGGER.debug("Interact-time merchant {} ({}) assignment to {} => {}", merchant.getId(), merchant.getType(), discovered, assigned);
-        return ResourceLocation.fromNamespaceAndPath("vwam", discovered);
+        assignNomadVillage(merchant);
+        return NomadMerchantStockpileManager.NOMAD_VILLAGE_ID;
+    }
+
+    private void assignNomadVillage(LivingEntity entity) {
+        if (!(entity.level() instanceof ServerLevel)) {
+            return;
+        }
+        VillageDetector.getRegistry().tagEntityWithVillage(entity, NomadMerchantStockpileManager.NOMAD_VILLAGE_KEY, NomadMerchantStockpileManager.NOMAD_VILLAGE_NAME);
+        ensureVillageConfigExists(NomadMerchantStockpileManager.NOMAD_VILLAGE_ID, NomadMerchantStockpileManager.NOMAD_VILLAGE_NAME);
+    }
+
+    private VillageConfiguration ensureVillageConfigExists(ResourceLocation villageId, String displayName) {
+        VillageConfiguration villageConfig = RegistryHandler.getInstance().getVillageConfiguration(villageId).orElse(null);
+        if (villageConfig != null) {
+            return villageConfig;
+        }
+
+        String fallbackName = displayName != null && !displayName.isBlank() ? displayName : villageId.getPath().replace('_', ' ');
+        villageConfig = new VillageConfiguration(villageId, fallbackName, 64, 0.25f, 0.75f, 1.5f, 0.5f, 0.0f, 1.0f, -1.0f, 0.05f, -0.5f, 0.5f, 0.1f, 2.0f, 24, 160, true, true);
+        RegistryHandler.getInstance().registerVillageConfiguration(villageConfig);
+        return villageConfig;
     }
 
     private ResourceLocation resolveConfiguredProfessionId(MerchantIntegrationConfig.MerchantProfile profile) {

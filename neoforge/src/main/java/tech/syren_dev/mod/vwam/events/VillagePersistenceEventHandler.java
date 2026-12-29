@@ -6,9 +6,9 @@ import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import tech.syren_dev.mod.vwam.data.RegistryHandler;
-import tech.syren_dev.mod.vwam.village.VillageLocationRegistry;
 import tech.syren_dev.mod.vwam.village.VillageManager;
 import tech.syren_dev.mod.vwam.village.VillageSavedData;
+import tech.syren_dev.mod.vwam.village.NomadMerchantStockpileManager;
 
 /**
  * Periodically syncs runtime village stockpiles into persistent SavedData (.dat).
@@ -41,17 +41,13 @@ public class VillagePersistenceEventHandler {
             data.setBootstrapComplete(true);
         }
 
-        VillageLocationRegistry registry = VillageLocationRegistry.getInstance();
-        event.getServer().getPlayerList().getPlayers().forEach(player -> {
-            if (player.level() instanceof ServerLevel playerLevel && playerLevel.dimension() == Level.OVERWORLD) {
-                registry.discoverVillageAt(playerLevel, player.blockPosition());
-            }
-        });
-
         VillageManager manager = RegistryHandler.getVillageManager();
 
         for (VillageManager.Village village : manager.getAllVillages()) {
             ResourceLocation key = village.getVillageId();
+            if (NomadMerchantStockpileManager.NOMAD_VILLAGE_ID.equals(key)) {
+                continue;
+            }
             String villagePath = key.getPath();
 
             VillageSavedData.StoredVillage stored = data.getStoredVillage(villagePath);

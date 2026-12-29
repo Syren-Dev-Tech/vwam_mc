@@ -4,14 +4,12 @@ This datapack provides VWAM integration definitions for modded merchants from Ir
 
 ## What it defines
 
-- `data/vwam/merchant_integrations/default.json`
-  - Maps modded entity IDs to VWAM professions (`profession_id`) and disables live-offer passthrough so trades come from datapack definitions.
-- `data/vwam/professions.json`
-  - Registers Iron's Spellbooks merchant professions.
 - `data/vwam/professions/*.json`
-  - Defines per-merchant trade tables and reputation gates.
-- `data/vwam/workstations/*.json`
-  - Defines workstation blocks for workshop validation requirements.
+  - One file per profession.
+  - Contains all per-profession content:
+    - workstation anchor block (`workstation_block`)
+    - merchant binding (`merchant`)
+    - trade definitions (`trades`)
 - `data/vwam/items_extensions.json`
   - Extends VWAM's item registry without copying the base items list.
 - `data/vwam/items/modded/irons_spellbooks.json`
@@ -19,8 +17,10 @@ This datapack provides VWAM integration definitions for modded merchants from Ir
 
 ## Notes
 
+- Profession files are auto-discovered; `data/vwam/professions.json` is optional.
+- Per-profession workstation files under `data/vwam/workstations/*.json` are optional.
+- `data/vwam/merchant_integrations/default.json` is optional and only needed for overrides.
 - Keep this as an external datapack so integrations stay fully data-driven.
-- You can add/remove merchant entries and item definitions without Java changes.
 
 ## Advanced trade outputs (generic)
 

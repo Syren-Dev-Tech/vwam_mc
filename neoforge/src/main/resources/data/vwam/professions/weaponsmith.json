@@ -1,78 +1,47 @@
 {
-    "profession": "",
-    "display_name": "",
-    "description": "",
+    "display_name": "Weaponsmith",
+    "description": "Trades weapons and combat supplies.",
     "workstation_block": "minecraft:grindstone",
-    "services": [
-        {
-            "type": "weapon_repair",
-            "price": 2,
-            "cooldown_hours": 24
-        }
-    ],
     "trades": [
         {
-            "item": "minecraft:iron_sword",
+            "item": "minecraft:coal",
             "reputation_sell": 0.0,
+            "level": 1
+        },
+        {
+            "item": "minecraft:iron_ingot",
+            "reputation_sell": 0.0,
+            "level": 1
+        },
+        {
+            "item": "minecraft:flint",
+            "reputation_sell": 0.0,
+            "level": 2
+        },
+        {
+            "item": "minecraft:iron_sword",
+            "reputation_buy": 0.0,
             "level": 2
         },
         {
             "item": "minecraft:iron_axe",
-            "reputation_sell": 0.0,
+            "reputation_buy": 0.0,
             "level": 2
         },
         {
-            "item": "minecraft:diamond_sword",
-            "reputation_sell": 0.0,
+            "item": "minecraft:shield",
+            "reputation_buy": 0.0,
             "level": 3
-        },
-        {
-            "item": "minecraft:diamond_axe",
-            "reputation_sell": 0.0,
-            "level": 5
         },
         {
             "item": "minecraft:diamond_sword",
             "reputation_buy": 0.0,
-            "level": 3
+            "level": 4
         },
         {
             "item": "minecraft:diamond_axe",
             "reputation_buy": 0.0,
             "level": 5
-        },
-        {
-            "item": "minecraft:enchanted_diamond_sword",
-            "reputation_buy": 0.0,
-            "level": 5
-        },
-        {
-            "item": "minecraft:enchanted_diamond_axe",
-            "reputation_buy": 0.0,
-            "level": 5
         }
-    ],
-    "experience_progression": {
-        "description": "XP thresholds to reach each villager level (cumulative). Vanilla progression is 0, 10, 70, 150, 250.",
-        "level_1": {
-            "xp_required": 0,
-            "display_name": "Novice"
-        },
-        "level_2": {
-            "xp_required": 10,
-            "display_name": "Apprentice"
-        },
-        "level_3": {
-            "xp_required": 70,
-            "display_name": "Journeyman"
-        },
-        "level_4": {
-            "xp_required": 150,
-            "display_name": "Expert"
-        },
-        "level_5": {
-            "xp_required": 250,
-            "display_name": "Master"
-        }
-    }
+    ]
 }

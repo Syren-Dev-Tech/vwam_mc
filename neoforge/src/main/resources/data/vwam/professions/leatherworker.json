@@ -1,7 +1,6 @@
 {
-    "profession": "leatherworker",
     "display_name": "Leatherworker",
-    "description": "Skilled in leather crafting and processing",
+    "description": "Trades leather goods and riding equipment.",
     "workstation_block": "minecraft:cauldron",
     "trades": [
         {
@@ -15,51 +14,11 @@
             "level": 2
         },
         {
-            "item": "minecraft:flint",
-            "reputation_sell": 0.0,
-            "level": 1
-        },
-        {
-            "item": "minecraft:iron_ingot",
-            "reputation_sell": 0.0,
+            "item": "minecraft:leather_helmet",
+            "reputation_buy": 0.0,
             "level": 2
         },
         {
-            "item": "minecraft:copper_ingot",
-            "reputation_sell": 0.0,
-            "level": 1
-        },
-        {
-            "item": "minecraft:saddle",
-            "reputation_sell": 0.0,
-            "level": 4
-        },
-        {
-            "item": "minecraft:leather_helmet",
-            "reputation_buy": 0.0,
-            "level": 3
-        },
-        {
-            "item": "minecraft:leather_chestplate",
-            "reputation_buy": 0.0,
-            "level": 3
-        },
-        {
-            "item": "minecraft:leather_leggings",
-            "reputation_buy": 0.0,
-            "level": 3
-        },
-        {
-            "item": "minecraft:leather_boots",
-            "reputation_buy": 0.0,
-            "level": 3
-        },
-        {
-            "item": "minecraft:leather_helmet",
-            "reputation_buy": 0.0,
-            "level": 3
-        },
-        {
             "item": "minecraft:leather_chestplate",
             "reputation_buy": 0.0,
             "level": 3
@@ -80,32 +39,9 @@
             "level": 4
         },
         {
-            "item": "minecraft:leather",
+            "item": "minecraft:leather_horse_armor",
             "reputation_buy": 0.0,
-            "level": 1
+            "level": 5
         }
-    ],
-    "experience_progression": {
-        "description": "XP thresholds to reach each villager level (cumulative). Vanilla progression is 0, 10, 70, 150, 250.",
-        "level_1": {
-            "xp_required": 0,
-            "display_name": "Novice"
-        },
-        "level_2": {
-            "xp_required": 10,
-            "display_name": "Apprentice"
-        },
-        "level_3": {
-            "xp_required": 70,
-            "display_name": "Journeyman"
-        },
-        "level_4": {
-            "xp_required": 150,
-            "display_name": "Expert"
-        },
-        "level_5": {
-            "xp_required": 250,
-            "display_name": "Master"
-        }
-    }
+    ]
 }

@@ -29,6 +29,7 @@ public class CustomRegistryManager {
     private final Map<ResourceLocation, CustomWorkstation> workstations = new HashMap<>();
     private final Map<ResourceLocation, Map<Integer, ProfessionTrade>> professionTrades = new HashMap<>();
     private final Map<ResourceLocation, VillageConfiguration> villages = new HashMap<>();
+    private final Map<String, MerchantIntegrationConfig.MerchantProfile> derivedMerchantProfiles = new HashMap<>();
     private final ItemRegistry itemRegistry = new ItemRegistry();
     private VillagerNameConfig villagerNameConfig = VillagerNameConfig.defaultConfig();
     private VillageNamePartsConfig villageNamePartsConfig = VillageNamePartsConfig.defaultConfig();
@@ -48,11 +49,12 @@ public class CustomRegistryManager {
             // Load items first (needed for profession trade lookups)
             itemRegistry.loadItems(resourceManager);
 
-            // Load profession names from registry
+            // Load profession names from registry + discovered datapack profession files
             String[] professionFiles = loadProfessionNamesFromRegistry(resourceManager);
-            String[] workstationFiles = professionFiles; // Same as professions
-            String[] villageFiles = {"default"};
+            String[] workstationFiles = professionFiles; // Legacy workstation files match profession filenames
+            String[] villageFiles = {"default", "nomad"};
 
+            derivedMerchantProfiles.clear();
             loadProfessions(professionFiles, resourceManager);
             loadWorkstations(workstationFiles, resourceManager);
             loadVillageConfigurations(villageFiles, resourceManager);
@@ -132,7 +134,7 @@ public class CustomRegistryManager {
                     stream.close();
                     count++;
                 } else {
-                    LOGGER.warn("Workstation file not found: {}", filename);
+                    LOGGER.debug("No explicit workstation file for {}, using workstation data from profession file", filename);
                 }
             } catch (Exception e) {
                 LOGGER.error("Failed to load workstation: {}", filename, e);
@@ -191,8 +193,59 @@ public class CustomRegistryManager {
             }
 
             professions.put(professionId, profession);
+            registerWorkstationFromProfession(professionId, profession, json);
+            registerMerchantIntegrationFromProfession(professionId, json);
             loadProfessionTrades(professionId, json);
         }
+    }
+
+    private void registerWorkstationFromProfession(ResourceLocation professionId, CustomProfession profession, JsonObject json) {
+        String defaultDisplayName = profession.getDisplayName() + " Workstation";
+        String displayName = defaultDisplayName;
+        boolean isPoi = true;
+
+        if (json.has(DataKeys.ProfessionFile.WORKSTATION) && json.get(DataKeys.ProfessionFile.WORKSTATION).isJsonObject()) {
+            JsonObject workstationJson = json.getAsJsonObject(DataKeys.ProfessionFile.WORKSTATION);
+            if (workstationJson.has(DataKeys.ProfessionWorkstationFile.DISPLAY_NAME)) {
+                displayName = workstationJson.get(DataKeys.ProfessionWorkstationFile.DISPLAY_NAME).getAsString();
+            }
+            if (workstationJson.has(DataKeys.ProfessionWorkstationFile.IS_POI)) {
+                isPoi = workstationJson.get(DataKeys.ProfessionWorkstationFile.IS_POI).getAsBoolean();
+            }
+        }
+
+        CustomWorkstation workstation = new CustomWorkstation(professionId, profession.getWorkstationBlock(), displayName, isPoi);
+        workstations.put(professionId, workstation);
+    }
+
+    private void registerMerchantIntegrationFromProfession(ResourceLocation professionId, JsonObject json) {
+        if (!json.has(DataKeys.ProfessionFile.MERCHANT) || !json.get(DataKeys.ProfessionFile.MERCHANT).isJsonObject()) {
+            return;
+        }
+
+        JsonObject merchant = json.getAsJsonObject(DataKeys.ProfessionFile.MERCHANT);
+        if (!merchant.has(DataKeys.ProfessionMerchantFile.ENTITY)) {
+            return;
+        }
+
+        String entity = merchant.get(DataKeys.ProfessionMerchantFile.ENTITY).getAsString();
+        if (entity == null || entity.isBlank()) {
+            return;
+        }
+
+        String defaultPrefix = "vwam:modded/" + professionId.getPath();
+        String profilePrefix = merchant.has(DataKeys.ProfessionMerchantFile.PROFILE_PREFIX)
+            ? merchant.get(DataKeys.ProfessionMerchantFile.PROFILE_PREFIX).getAsString()
+            : defaultPrefix;
+
+        String professionIdValue = merchant.has(DataKeys.ProfessionMerchantFile.PROFESSION_ID)
+            ? merchant.get(DataKeys.ProfessionMerchantFile.PROFESSION_ID).getAsString()
+            : professionId.toString();
+
+        boolean useLiveOffers = merchant.has(DataKeys.ProfessionMerchantFile.USE_LIVE_OFFERS)
+            && merchant.get(DataKeys.ProfessionMerchantFile.USE_LIVE_OFFERS).getAsBoolean();
+
+        derivedMerchantProfiles.put(entity, new MerchantIntegrationConfig.MerchantProfile(entity, profilePrefix, professionIdValue, useLiveOffers));
     }
 
     private void loadProfessionTrades(ResourceLocation professionId, JsonObject json) {
@@ -404,14 +457,28 @@ public class CustomRegistryManager {
 
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "professions.json");
         var resource = resourceManager.getResource(id);
-        if (resource.isEmpty()) {
-            return;
+        if (resource.isPresent()) {
+            try (InputStream stream = resource.get().open(); BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                addProfessions(JsonParser.parseReader(reader), professions);
+            } catch (Exception e) {
+                LOGGER.error("Failed to load datapack profession registry", e);
+            }
         }
 
-        try (InputStream stream = resource.get().open(); BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-            addProfessions(JsonParser.parseReader(reader), professions);
+        try {
+            Map<ResourceLocation, net.minecraft.server.packs.resources.Resource> discovered = resourceManager.listResources("professions", path -> path.getNamespace().equals("vwam") && path.getPath().endsWith(".json"));
+            for (ResourceLocation resourceId : discovered.keySet()) {
+                String path = resourceId.getPath();
+                if (!path.startsWith("professions/") || path.length() <= "professions/".length()) {
+                    continue;
+                }
+                String filename = path.substring("professions/".length(), path.length() - ".json".length());
+                if (!filename.contains("/")) {
+                    professions.add(filename);
+                }
+            }
         } catch (Exception e) {
-            LOGGER.error("Failed to load datapack profession registry", e);
+            LOGGER.error("Failed to discover profession files from datapacks", e);
         }
     }
 
@@ -708,17 +775,20 @@ public class CustomRegistryManager {
     }
 
     private void loadMerchantIntegrationConfig(ResourceManager resourceManager) {
+        MerchantIntegrationConfig loaded = MerchantIntegrationConfig.defaults();
+        boolean loadedFromDatapack = false;
+
         // Datapack first (so external packs can define integrations without code changes)
         if (resourceManager != null) {
             try {
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "merchant_integrations/default.json");
                 var opt = resourceManager.getResource(id);
                 if (opt.isPresent()) {
+                    loadedFromDatapack = true;
                     try (InputStream stream = opt.get().open(); BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
                         JsonElement element = JsonParser.parseReader(reader);
                         if (element.isJsonObject()) {
-                            merchantIntegrationConfig = MerchantIntegrationConfig.fromJson(element.getAsJsonObject());
-                            return;
+                            loaded = MerchantIntegrationConfig.fromJson(element.getAsJsonObject());
                         }
                     }
                 }
@@ -727,23 +797,30 @@ public class CustomRegistryManager {
             }
         }
 
-        String path = "data/vwam/merchant_integrations/default.json";
-        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
-            if (stream == null) {
-                merchantIntegrationConfig = MerchantIntegrationConfig.defaults();
-                return;
-            }
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                JsonElement element = JsonParser.parseReader(reader);
-                if (element.isJsonObject()) {
-                    merchantIntegrationConfig = MerchantIntegrationConfig.fromJson(element.getAsJsonObject());
-                    return;
+        if (!loadedFromDatapack) {
+            String path = "data/vwam/merchant_integrations/default.json";
+            try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        JsonElement element = JsonParser.parseReader(reader);
+                        if (element.isJsonObject()) {
+                            loaded = MerchantIntegrationConfig.fromJson(element.getAsJsonObject());
+                        }
+                    }
                 }
+            } catch (Exception e) {
+                LOGGER.error("Failed to load merchant integration config", e);
             }
-        } catch (Exception e) {
-            LOGGER.error("Failed to load merchant integration config", e);
         }
-        merchantIntegrationConfig = MerchantIntegrationConfig.defaults();
+
+        if (derivedMerchantProfiles.isEmpty()) {
+            merchantIntegrationConfig = loaded;
+            return;
+        }
+
+        Map<String, MerchantIntegrationConfig.MerchantProfile> merged = new HashMap<>(derivedMerchantProfiles);
+        merged.putAll(loaded.asMap()); // explicit merchant_integrations entries override derived ones
+        merchantIntegrationConfig = new MerchantIntegrationConfig(merged);
     }
 
     public VillagerNameConfig getVillagerNameConfig() {
@@ -798,6 +875,7 @@ public class CustomRegistryManager {
         workstations.clear();
         professionTrades.clear();
         villages.clear();
+        derivedMerchantProfiles.clear();
         itemRegistry.clear();
         villagerNameConfig = VillagerNameConfig.defaultConfig();
         villageNamePartsConfig = VillageNamePartsConfig.defaultConfig();

@@ -1,8 +1,10 @@
 {
-    "profession": "irons_apothecarist",
     "display_name": "Apothecarist",
-    "description": "Trades alchemical and elemental spell components.",
     "workstation_block": "irons_spellbooks:scroll_forge",
+    "merchant": {
+        "entity": "irons_spellbooks:apothecarist",
+        "use_live_offers": false
+    },
     "trades": [
         {
             "item": "irons_spellbooks:common_ink",

@@ -1,8 +1,10 @@
 {
-    "profession": "irons_priest",
     "display_name": "Arcane Priest",
-    "description": "Trades enchanted and arcane materials.",
     "workstation_block": "irons_spellbooks:scroll_forge",
+    "merchant": {
+        "entity": "irons_spellbooks:priest",
+        "use_live_offers": false
+    },
     "trades": [
         {
             "id": "sell_common_ink",

@@ -29,8 +29,13 @@ public class VillagerInteractionDialog extends CustomScreen {
     private final VillageManager villageManager;
     private final VillageConfiguration villageConfig;
     private final ResourceLocation villageId;
+    private final boolean interactionLocked;
 
     public VillagerInteractionDialog(Player player, Villager villager, ProfessionTrade professionTrade, VillageManager villageManager, VillageConfiguration villageConfig, ResourceLocation villageId) {
+        this(player, villager, professionTrade, villageManager, villageConfig, villageId, "What do you want?", false);
+    }
+
+    public VillagerInteractionDialog(Player player, Villager villager, ProfessionTrade professionTrade, VillageManager villageManager, VillageConfiguration villageConfig, ResourceLocation villageId, String statusMessage, boolean interactionLocked) {
         super(player, "vwam", "villager_interaction_dialog");
         this.player = player;
         this.villager = villager;
@@ -39,6 +44,7 @@ public class VillagerInteractionDialog extends CustomScreen {
         this.villageManager = villageManager;
         this.villageConfig = villageConfig;
         this.villageId = villageId;
+        this.interactionLocked = interactionLocked;
 
         // Set up display information
         String villagerName = villager.hasCustomName() ? villager.getCustomName().getString() : "Villager";
@@ -54,6 +60,9 @@ public class VillagerInteractionDialog extends CustomScreen {
         int professionLevel = professionTrade != null ? professionTrade.getLevel() : villager.getVillagerData().getLevel();
         String levelName = getProfessionLevelName(professionLevel);
         this.definePlaceholder("profession_level", levelName);
+        this.definePlaceholder("greeting_text", statusMessage == null || statusMessage.isBlank() ? "What do you want?" : statusMessage);
+        this.definePlaceholder("trade_disabled", interactionLocked ? "true" : "false");
+        this.definePlaceholder("services_disabled", interactionLocked ? "true" : "false");
 
         // Set up initialization callback - only for datasource injection, NOT button setup
         this.setOnInitCallback((UIBuilder uiBuilder) -> {
@@ -75,7 +84,8 @@ public class VillagerInteractionDialog extends CustomScreen {
     protected void init() {
         super.init();
         // CustomScreen has now loaded the elements. Rebind on every init/resize.
-        if (getUIBuilder() != null) setupButtonHandlers(getUIBuilder());
+        if (getUIBuilder() != null)
+            setupButtonHandlers(getUIBuilder());
     }
 
     private void setupButtonHandlers(UIBuilder uiBuilder) {
@@ -85,10 +95,12 @@ public class VillagerInteractionDialog extends CustomScreen {
             // Trade button handler
             UIElement tradeButtonElement = uiBuilder.getElementById("trade_button");
             if (tradeButtonElement instanceof ButtonElement tradeButton) {
-                tradeButton.setOnClickCallback(() -> {
-                    LOGGER.debug("Trade button clicked for villager {}", villagerEntityId);
-                    openTradeScreen();
-                });
+                if (!interactionLocked) {
+                    tradeButton.setOnClickCallback(() -> {
+                        LOGGER.debug("Trade button clicked for villager {}", villagerEntityId);
+                        openTradeScreen();
+                    });
+                }
                 LOGGER.debug("Successfully set up Trade button handler");
             } else {
                 LOGGER.warn("Trade button element not found or not a ButtonElement");
@@ -97,10 +109,12 @@ public class VillagerInteractionDialog extends CustomScreen {
             // Services button handler
             UIElement servicesButtonElement = uiBuilder.getElementById("services_button");
             if (servicesButtonElement instanceof ButtonElement servicesButton) {
-                servicesButton.setOnClickCallback(() -> {
-                    LOGGER.debug("Services button clicked for villager {}", villagerEntityId);
-                    openServicesScreen();
-                });
+                if (!interactionLocked) {
+                    servicesButton.setOnClickCallback(() -> {
+                        LOGGER.debug("Services button clicked for villager {}", villagerEntityId);
+                        openServicesScreen();
+                    });
+                }
                 LOGGER.debug("Successfully set up Services button handler");
             } else {
                 LOGGER.warn("Services button element not found or not a ButtonElement");

@@ -230,3 +230,8 @@ For example, the wandering trader may offer to purchase:
 - Dyes
 
 (These are things they would normally sell in vanilla)
+
+## Datapack Definition Docs
+
+- [Datapack Profession Definitions](docs/datapack-profession-definitions.md)
+- [Iron's Spellbooks datapack example](packs/irons_spellbooks_trade_ui/README.md)

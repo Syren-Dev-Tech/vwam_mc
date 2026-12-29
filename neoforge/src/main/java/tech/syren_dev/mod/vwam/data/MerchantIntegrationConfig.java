@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -50,5 +51,9 @@ public class MerchantIntegrationConfig {
 
     public MerchantProfile get(String entityId) {
         return byEntity.get(entityId);
+    }
+
+    public Map<String, MerchantProfile> asMap() {
+        return Collections.unmodifiableMap(byEntity);
     }
 }

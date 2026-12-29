@@ -50,6 +50,12 @@
             "items": {
                 "$ref": "#/$defs/service"
             }
+        },
+        "merchant": {
+            "$ref": "#/$defs/merchantIntegration"
+        },
+        "workstation": {
+            "$ref": "#/$defs/workstationOverrides"
         }
     },
     "additionalProperties": true,
@@ -152,6 +158,40 @@
                 }
             },
             "additionalProperties": true
+        },
+        "merchantIntegration": {
+            "type": "object",
+            "required": [
+                "entity"
+            ],
+            "properties": {
+                "entity": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                },
+                "profile_prefix": {
+                    "type": "string"
+                },
+                "profession_id": {
+                    "type": "string"
+                },
+                "use_live_offers": {
+                    "type": "boolean"
+                }
+            },
+            "additionalProperties": false
+        },
+        "workstationOverrides": {
+            "type": "object",
+            "properties": {
+                "display_name": {
+                    "type": "string"
+                },
+                "is_poi": {
+                    "type": "boolean"
+                }
+            },
+            "additionalProperties": false
         }
     }
 }

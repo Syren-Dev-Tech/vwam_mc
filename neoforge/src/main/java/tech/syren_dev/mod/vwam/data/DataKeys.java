@@ -53,6 +53,8 @@ public final class DataKeys {
         public static final String BUY_TRADES = "buy_trades";
         public static final String SELL_TRADES = "sell_trades";
         public static final String SERVICES = "services";
+        public static final String MERCHANT = "merchant";
+        public static final String WORKSTATION = "workstation";
 
         private ProfessionFile() {}
     }
@@ -260,6 +262,22 @@ public final class DataKeys {
         public static final String USE_LIVE_OFFERS = "use_live_offers";
 
         private MerchantIntegrationsFile() {}
+    }
+
+    public static final class ProfessionMerchantFile {
+        public static final String ENTITY = "entity";
+        public static final String PROFILE_PREFIX = "profile_prefix";
+        public static final String PROFESSION_ID = "profession_id";
+        public static final String USE_LIVE_OFFERS = "use_live_offers";
+
+        private ProfessionMerchantFile() {}
+    }
+
+    public static final class ProfessionWorkstationFile {
+        public static final String DISPLAY_NAME = "display_name";
+        public static final String IS_POI = "is_poi";
+
+        private ProfessionWorkstationFile() {}
     }
 
     public static final class VillagerExperienceFile {

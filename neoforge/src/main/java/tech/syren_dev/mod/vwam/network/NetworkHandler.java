@@ -58,6 +58,7 @@ public class NetworkHandler {
                 buf.writeResourceLocation(packet.professionId);
                 buf.writeNbt(packet.stockpileData);
                 buf.writeUtf(packet.statusMessage);
+                buf.writeBoolean(packet.interactionLocked);
             }
 
             @Override
@@ -69,7 +70,8 @@ public class NetworkHandler {
                 ResourceLocation professionId = buf.readResourceLocation();
                 CompoundTag stockpileData = buf.readNbt();
                 String statusMessage = buf.readUtf(32767);
-                return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage);
+                boolean interactionLocked = buf.readBoolean();
+                return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, interactionLocked);
             }
         };
 

@@ -32,8 +32,13 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
     public final ResourceLocation professionId;
     public final CompoundTag stockpileData; // Item -> quantity mapping
     public final String statusMessage;
+    public final boolean interactionLocked;
 
     public OpenVillagerTradeScreenPacket(int villagerEntityId, ResourceLocation villageId, String villageName, int villagerLevel, ResourceLocation professionId, CompoundTag stockpileData, String statusMessage) {
+        this(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, false);
+    }
+
+    public OpenVillagerTradeScreenPacket(int villagerEntityId, ResourceLocation villageId, String villageName, int villagerLevel, ResourceLocation professionId, CompoundTag stockpileData, String statusMessage, boolean interactionLocked) {
         this.villagerEntityId = villagerEntityId;
         this.villageId = villageId;
         this.villageName = villageName;
@@ -41,6 +46,7 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
         this.professionId = professionId;
         this.stockpileData = stockpileData;
         this.statusMessage = statusMessage;
+        this.interactionLocked = interactionLocked;
     }
 
     public static void encode(OpenVillagerTradeScreenPacket packet, FriendlyByteBuf buf) {
@@ -51,6 +57,7 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
         buf.writeResourceLocation(packet.professionId);
         buf.writeNbt(packet.stockpileData);
         buf.writeUtf(packet.statusMessage);
+        buf.writeBoolean(packet.interactionLocked);
     }
 
     public static OpenVillagerTradeScreenPacket decode(FriendlyByteBuf buf) {
@@ -61,8 +68,9 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
         ResourceLocation professionId = buf.readResourceLocation();
         CompoundTag stockpileData = buf.readNbt();
         String statusMessage = buf.readUtf(32767);
+        boolean interactionLocked = buf.readBoolean();
 
-        return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage);
+        return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, interactionLocked);
     }
 
     @Override
@@ -121,7 +129,7 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
             // Open interaction UI
             if (minecraft.player != null) {
                 if (livingEntity instanceof Villager villager) {
-                    minecraft.setScreen(new VillagerInteractionDialog(minecraft.player, villager, professionTrade, villageManager, villageConfig, packet.villageId));
+                    minecraft.setScreen(new VillagerInteractionDialog(minecraft.player, villager, professionTrade, villageManager, villageConfig, packet.villageId, packet.statusMessage, packet.interactionLocked));
                 } else {
                     minecraft.setScreen(new VillagerTradeScreen(minecraft.player, livingEntity, professionTrade, villageManager, villageConfig, packet.villageId, packet.statusMessage));
                 }

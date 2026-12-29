@@ -1,15 +1,7 @@
 {
-    "profession": "fletcher",
     "display_name": "Fletcher",
-    "description": "Master of arrows and ammunition",
+    "description": "Trades arrows, bows, and materials.",
     "workstation_block": "minecraft:fletching_table",
-    "services": [
-        {
-            "type": "bow_repair",
-            "price": 2,
-            "cooldown_hours": 24
-        }
-    ],
     "trades": [
         {
             "item": "minecraft:stick",
@@ -32,52 +24,24 @@
             "level": 1
         },
         {
-            "item": "minecraft:green_dye",
-            "reputation_sell": 0.0,
-            "level": 1
-        },
-        {
             "item": "minecraft:arrow",
             "reputation_buy": 0.0,
-            "level": 1
+            "level": 2
         },
         {
-            "item": "minecraft:stick",
+            "item": "minecraft:bow",
             "reputation_buy": 0.0,
-            "level": 1
+            "level": 3
+        },
+        {
+            "item": "minecraft:crossbow",
+            "reputation_buy": 0.0,
+            "level": 4
         },
         {
             "item": "minecraft:spectral_arrow",
             "reputation_buy": 0.0,
-            "level": 1
-        },
-        {
-            "item": "minecraft:tipped_arrow",
-            "reputation_buy": 0.0,
-            "level": 1
+            "level": 5
         }
-    ],
-    "experience_progression": {
-        "description": "XP thresholds to reach each villager level (cumulative). Vanilla progression is 0, 10, 70, 150, 250.",
-        "level_1": {
-            "xp_required": 0,
-            "display_name": "Novice"
-        },
-        "level_2": {
-            "xp_required": 10,
-            "display_name": "Apprentice"
-        },
-        "level_3": {
-            "xp_required": 70,
-            "display_name": "Journeyman"
-        },
-        "level_4": {
-            "xp_required": 150,
-            "display_name": "Expert"
-        },
-        "level_5": {
-            "xp_required": 250,
-            "display_name": "Master"
-        }
-    }
+    ]
 }

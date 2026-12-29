@@ -1,6 +1,10 @@
 {
   "pack": {
-    "pack_format": 34,
+    "pack_format": 42,
+    "supported_formats": {
+      "min_inclusive": 34,
+      "max_inclusive": 42
+    },
     "description": "VWAM integration: Iron's Spellbooks merchant UI + trade mapping"
   }
 }

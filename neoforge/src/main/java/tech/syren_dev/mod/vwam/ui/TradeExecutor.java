@@ -10,10 +10,10 @@ import tech.syren_dev.mod.vwam.data.ItemDefinition;
 import tech.syren_dev.mod.vwam.village.VillageManager;
 import tech.syren_dev.mod.vwam.village.VillageReputation;
 import tech.syren_dev.mod.vwam.village.VillageStockpile;
-import tech.syren_dev.mod.vwam.villager.VillagerExperienceManager;
+import tech.syren_dev.mod.vwam.village.NomadMerchantStockpileManager;
+import tech.syren_dev.mod.vwam.villager.MerchantProgressionManager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.npc.Villager;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import tech.syren_dev.mod.vwam.data.DataKeys;
@@ -54,7 +54,8 @@ public class TradeExecutor {
 
         VillageStockpile stockpile = vil.getStockpile();
         VillageReputation reputation = vil.getReputation();
-        int villagerLevel = villager instanceof Villager baseVillager ? baseVillager.getVillagerData().getLevel() : 1;
+        int villagerLevel = MerchantProgressionManager.getLevel(villager);
+        boolean nomadInventory = NomadMerchantStockpileManager.isNomadVillage(villageId);
 
         if (!trade.canBuyFromVillager()) {
             return "§cThis villager doesn't sell this item";
@@ -83,7 +84,8 @@ public class TradeExecutor {
             return "§cFailed to remove emeralds from inventory";
         }
 
-        if (stockpile.getQuantity(trade.item) < quantityInt) {
+        int available = nomadInventory ? NomadMerchantStockpileManager.getQuantity(villager, trade.item) : stockpile.getQuantity(trade.item);
+        if (available < quantityInt) {
             InventoryHelper.addItemToInventory(player, new ItemStack(Items.EMERALD, emeraldsNeeded));
             return String.format("§cVillager doesn't have %d %s in stock", quantityInt, trade.item);
         }
@@ -98,19 +100,20 @@ public class TradeExecutor {
             return "§cInventory full!";
         }
 
-        stockpile.removeItems(trade.item, quantityInt);
+        if (nomadInventory) {
+            NomadMerchantStockpileManager.removeItems(villager, trade.item, quantityInt);
+        } else {
+            stockpile.removeItems(trade.item, quantityInt);
+        }
 
         if (player.getUUID() != null) {
             reputation.addReputation(player.getUUID(), villageConfig.getTradeReputationGain());
         }
 
-        if (villager instanceof Villager baseVillager) {
-            VillagerExperienceConfig expConfig = RegistryHandler.getVillagerExperienceConfig();
-            VillagerExperienceManager experienceManager = new VillagerExperienceManager(baseVillager);
-            int levelsGained = experienceManager.addExperience(expConfig.getXpPerTrade());
-            if (levelsGained > 0) {
-                LOGGER.info("Villager {} leveled up {} levels to level {} from buy trade", villager.getId(), levelsGained, experienceManager.getLevel());
-            }
+        VillagerExperienceConfig expConfig = RegistryHandler.getVillagerExperienceConfig();
+        int levelsGained = MerchantProgressionManager.addTradeExperience(villager, expConfig.getXpPerTrade());
+        if (levelsGained > 0) {
+            LOGGER.info("Merchant {} leveled up {} levels from buy trade", villager.getId(), levelsGained);
         }
 
         LOGGER.debug("Buy trade executed: {} purchased {} x{} for {} emerald(s) from {}", player.getName().getString(), trade.item, quantityInt, emeraldsNeeded, villager.getId());
@@ -136,7 +139,8 @@ public class TradeExecutor {
 
         VillageStockpile stockpile = vil.getStockpile();
         VillageReputation reputation = vil.getReputation();
-        int villagerLevel = villager instanceof Villager baseVillager ? baseVillager.getVillagerData().getLevel() : 1;
+        int villagerLevel = MerchantProgressionManager.getLevel(villager);
+        boolean nomadInventory = NomadMerchantStockpileManager.isNomadVillage(villageId);
 
         if (!trade.canSellToVillager()) {
             return "§cThis villager doesn't buy this item";
@@ -173,19 +177,20 @@ public class TradeExecutor {
             return "§cInventory full!";
         }
 
-        stockpile.addItems(trade.item, quantityInt);
+        if (nomadInventory) {
+            NomadMerchantStockpileManager.addItems(villager, trade.item, quantityInt);
+        } else {
+            stockpile.addItems(trade.item, quantityInt);
+        }
 
         if (player.getUUID() != null) {
             reputation.addReputation(player.getUUID(), villageConfig.getTradeReputationGain());
         }
 
-        if (villager instanceof Villager baseVillager) {
-            VillagerExperienceConfig expConfig = RegistryHandler.getVillagerExperienceConfig();
-            VillagerExperienceManager experienceManager = new VillagerExperienceManager(baseVillager);
-            int levelsGained = experienceManager.addExperience(expConfig.getXpPerTrade());
-            if (levelsGained > 0) {
-                LOGGER.info("Villager {} leveled up {} levels to level {} from sell trade", villager.getId(), levelsGained, experienceManager.getLevel());
-            }
+        VillagerExperienceConfig expConfig = RegistryHandler.getVillagerExperienceConfig();
+        int levelsGained = MerchantProgressionManager.addTradeExperience(villager, expConfig.getXpPerTrade());
+        if (levelsGained > 0) {
+            LOGGER.info("Merchant {} leveled up {} levels from sell trade", villager.getId(), levelsGained);
         }
 
         LOGGER.debug("Sell trade executed: {} sold {} x{} for {} emerald(s) to {}", player.getName().getString(), trade.item, quantityInt, emeraldsOffered, villager.getId());

@@ -1,7 +1,6 @@
 {
-    "profession": "",
-    "display_name": "",
-    "description": "",
+    "display_name": "Shepherd",
+    "description": "Trades wool, dyes, and textile goods.",
     "workstation_block": "minecraft:loom",
     "trades": [
         {
@@ -10,72 +9,44 @@
             "level": 1
         },
         {
-            "item": "minecraft:orange_wool",
+            "item": "minecraft:black_wool",
             "reputation_sell": 0.0,
             "level": 1
         },
         {
-            "item": "minecraft:magenta_wool",
-            "reputation_sell": 0.0,
-            "level": 1
-        },
-        {
-            "item": "minecraft:light_blue_wool",
-            "reputation_sell": 0.0,
-            "level": 1
-        },
-        {
-            "item": "minecraft:yellow_wool",
+            "item": "minecraft:gray_wool",
             "reputation_sell": 0.0,
             "level": 1
         },
         {
             "item": "minecraft:white_dye",
-            "reputation_buy": 0.0,
+            "reputation_sell": 0.0,
             "level": 2
         },
         {
             "item": "minecraft:blue_dye",
-            "reputation_buy": 0.0,
+            "reputation_sell": 0.0,
             "level": 2
         },
         {
             "item": "minecraft:red_dye",
-            "reputation_buy": 0.0,
+            "reputation_sell": 0.0,
             "level": 2
         },
         {
-            "item": "minecraft:green_dye",
+            "item": "minecraft:white_carpet",
             "reputation_buy": 0.0,
-            "level": 1
+            "level": 3
         },
         {
-            "item": "minecraft:carpet",
+            "item": "minecraft:orange_carpet",
             "reputation_buy": 0.0,
-            "level": 2
+            "level": 3
+        },
+        {
+            "item": "minecraft:white_bed",
+            "reputation_buy": 0.0,
+            "level": 4
         }
-    ],
-    "experience_progression": {
-        "description": "XP thresholds to reach each villager level (cumulative). Vanilla progression is 0, 10, 70, 150, 250.",
-        "level_1": {
-            "xp_required": 0,
-            "display_name": "Novice"
-        },
-        "level_2": {
-            "xp_required": 10,
-            "display_name": "Apprentice"
-        },
-        "level_3": {
-            "xp_required": 70,
-            "display_name": "Journeyman"
-        },
-        "level_4": {
-            "xp_required": 150,
-            "display_name": "Expert"
-        },
-        "level_5": {
-            "xp_required": 250,
-            "display_name": "Master"
-        }
-    }
+    ]
 }

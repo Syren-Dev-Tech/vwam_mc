@@ -16,6 +16,17 @@ public final class VillageEntityRules {
         if (cfg != null && cfg.isAllowed(id)) {
             return true;
         }
-        return RegistryHandler.getInstance().getMerchantIntegrationConfig().get(id.toString()) != null;
+        if (RegistryHandler.getInstance().getMerchantIntegrationConfig().get(id.toString()) != null) {
+            return true;
+        }
+
+        // Generic merchant compatibility: entities exposing getOffers() are considered merchant-capable.
+        try {
+            entity.getClass().getMethod("getOffers");
+            return true;
+        } catch (Exception ignored) {
+        }
+
+        return false;
     }
 }

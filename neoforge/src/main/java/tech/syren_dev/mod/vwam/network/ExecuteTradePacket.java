@@ -16,6 +16,7 @@ import net.minecraft.world.entity.npc.Villager;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tech.syren_dev.mod.vwam.villager.MerchantProgressionManager;
 
 /**
  * Packet sent from client to server when player clicks buy/sell button on trade screen.
@@ -105,7 +106,7 @@ public class ExecuteTradePacket implements CustomPacketPayload {
             // Get profession trades and village config
             String professionIdStr = merchant.getPersistentData().getString("CustomProfession");
             ResourceLocation professionId = professionIdStr.isEmpty() ? packet.professionId : ResourceLocation.parse(professionIdStr);
-            int villagerLevel = merchant instanceof Villager villager ? villager.getVillagerData().getLevel() : 1;
+            int villagerLevel = MerchantProgressionManager.getLevel(merchant);
 
             ProfessionTrade professionTrade = RegistryHandler.getInstance().getProfessionTrade(professionId, villagerLevel).orElse(null);
             if (professionTrade == null) {
@@ -116,6 +117,11 @@ public class ExecuteTradePacket implements CustomPacketPayload {
             VillageConfiguration villageConfig = RegistryHandler.getInstance().getVillageConfiguration(packet.villageId).orElse(null);
             if (villageConfig == null) {
                 LOGGER.warn("No configuration found for village {}", packet.villageId);
+                return;
+            }
+
+            if (!tech.syren_dev.mod.vwam.village.ReputationEffects.canPlayerTrade(serverPlayer, packet.villageId)) {
+                serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§cYour reputation is too low to trade here.§r"), true);
                 return;
             }
 
