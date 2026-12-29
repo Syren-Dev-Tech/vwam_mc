@@ -1,0 +1,20 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/village_entities.schema.json",
+    "title": "VWAM Village Entities",
+    "type": "object",
+    "required": [
+        "villager_entities"
+    ],
+    "properties": {
+        "villager_entities": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "minItems": 1
+        }
+    },
+    "additionalProperties": false
+}

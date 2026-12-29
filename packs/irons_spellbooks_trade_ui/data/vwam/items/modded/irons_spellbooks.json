@@ -1,0 +1,31 @@
+{
+    "items": {
+        "irons_spellbooks:common_ink": {
+            "value": 2
+        },
+        "irons_spellbooks:arcane_essence": {
+            "value": 12
+        },
+        "irons_spellbooks:magic_cloth": {
+            "value": 8
+        },
+        "irons_spellbooks:cinder_essence": {
+            "value": 10
+        },
+        "irons_spellbooks:ice_rune": {
+            "value": 14
+        },
+        "irons_spellbooks:greater_healing_potion": {
+            "value": 18
+        },
+        "irons_spellbooks:scroll": {
+            "value": 16
+        },
+        "irons_spellbooks:villager_spell_book": {
+            "value": 24
+        },
+        "irons_spellbooks:furled_map": {
+            "value": 24
+        }
+    }
+}

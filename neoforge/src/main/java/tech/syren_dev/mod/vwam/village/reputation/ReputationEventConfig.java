@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tech.syren_dev.mod.vwam.data.DataKeys;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -76,12 +77,12 @@ public class ReputationEventConfig {
         
         JsonObject jsonObject = jsonElement.getAsJsonObject();
         
-        if (!jsonObject.has("reputation_events")) {
+        if (!jsonObject.has(DataKeys.ReputationEventsFile.REPUTATION_EVENTS)) {
             LOGGER.debug("No 'reputation_events' section found, using defaults");
             return config;
         }
         
-        JsonObject eventsObj = jsonObject.get("reputation_events").getAsJsonObject();
+        JsonObject eventsObj = jsonObject.get(DataKeys.ReputationEventsFile.REPUTATION_EVENTS).getAsJsonObject();
         
         for (String eventId : eventsObj.keySet()) {
             try {

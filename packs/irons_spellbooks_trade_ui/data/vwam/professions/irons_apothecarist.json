@@ -1,0 +1,38 @@
+{
+    "profession": "irons_apothecarist",
+    "display_name": "Apothecarist",
+    "description": "Trades alchemical and elemental spell components.",
+    "workstation_block": "irons_spellbooks:scroll_forge",
+    "trades": [
+        {
+            "item": "irons_spellbooks:common_ink",
+            "reputation_sell": 0.0,
+            "level": 1
+        },
+        {
+            "item": "irons_spellbooks:cinder_essence",
+            "reputation_sell": 0.1,
+            "level": 2
+        },
+        {
+            "item": "irons_spellbooks:ice_rune",
+            "reputation_sell": 0.2,
+            "level": 3
+        },
+        {
+            "item": "irons_spellbooks:common_ink",
+            "reputation_buy": 0.0,
+            "level": 1
+        },
+        {
+            "item": "irons_spellbooks:cinder_essence",
+            "reputation_buy": 0.1,
+            "level": 2
+        },
+        {
+            "item": "irons_spellbooks:ice_rune",
+            "reputation_buy": 0.2,
+            "level": 3
+        }
+    ]
+}

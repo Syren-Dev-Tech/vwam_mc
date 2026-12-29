@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tech.syren_dev.mod.vwam.data.DataKeys;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,24 +32,24 @@ public class ReputationTriggerConfig {
     public static ReputationTriggerConfig fromJson(JsonObject root) {
         ReputationTriggerConfig cfg = new ReputationTriggerConfig();
 
-        if (root == null || !root.has("rules") || !root.get("rules").isJsonArray()) {
+        if (root == null || !root.has(DataKeys.ReputationTriggersFile.RULES) || !root.get(DataKeys.ReputationTriggersFile.RULES).isJsonArray()) {
             LOGGER.debug("No reputation trigger rules found, using defaults");
             return defaultConfig();
         }
 
-        JsonArray rules = root.getAsJsonArray("rules");
+        JsonArray rules = root.getAsJsonArray(DataKeys.ReputationTriggersFile.RULES);
         for (JsonElement element : rules) {
             if (!element.isJsonObject()) {
                 continue;
             }
             JsonObject obj = element.getAsJsonObject();
 
-            String id = obj.has("id") ? obj.get("id").getAsString() : "rule_" + cfg.rulesByHook.size();
-            String hook = obj.has("hook") ? obj.get("hook").getAsString() : "";
-            float change = obj.has("reputation_change") ? obj.get("reputation_change").getAsFloat() : 0.0f;
-            float multiplier = obj.has("multiplier") ? obj.get("multiplier").getAsFloat() : 1.0f;
-            String multiplierContext = obj.has("multiplier_context") ? obj.get("multiplier_context").getAsString() : null;
-            boolean enabled = !obj.has("enabled") || obj.get("enabled").getAsBoolean();
+            String id = obj.has(DataKeys.ReputationTriggersFile.ID) ? obj.get(DataKeys.ReputationTriggersFile.ID).getAsString() : "rule_" + cfg.rulesByHook.size();
+            String hook = obj.has(DataKeys.ReputationTriggersFile.HOOK) ? obj.get(DataKeys.ReputationTriggersFile.HOOK).getAsString() : "";
+            float change = obj.has(DataKeys.ReputationTriggersFile.REPUTATION_CHANGE) ? obj.get(DataKeys.ReputationTriggersFile.REPUTATION_CHANGE).getAsFloat() : 0.0f;
+            float multiplier = obj.has(DataKeys.ReputationTriggersFile.MULTIPLIER) ? obj.get(DataKeys.ReputationTriggersFile.MULTIPLIER).getAsFloat() : 1.0f;
+            String multiplierContext = obj.has(DataKeys.ReputationTriggersFile.MULTIPLIER_CONTEXT) ? obj.get(DataKeys.ReputationTriggersFile.MULTIPLIER_CONTEXT).getAsString() : null;
+            boolean enabled = !obj.has(DataKeys.ReputationTriggersFile.ENABLED) || obj.get(DataKeys.ReputationTriggersFile.ENABLED).getAsBoolean();
 
             if (hook.isBlank()) {
                 LOGGER.warn("Skipping reputation rule '{}' with empty hook", id);

@@ -4,23 +4,19 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.*;
 
 /**
- * Manages the village stockpile and economy system.
- * Tracks inventory quantities, calculates price multipliers based on supply/demand.
+ * Manages the village stockpile and economy system. Tracks inventory quantities, calculates price multipliers based on supply/demand.
  */
 public class VillageStockpile {
     private final ResourceLocation villageId;
-    private final Map<String, Integer> inventory;        // Current stock amounts
-    private final Map<String, Integer> baselineAmounts;  // Target amounts
-    private final Map<String, Long> lastRestockTime;     // Track when items were last restocked
+    private final Map<String, Integer> inventory; // Current stock amounts
+    private final Map<String, Integer> baselineAmounts; // Target amounts
+    private final Map<String, Long> lastRestockTime; // Track when items were last restocked
 
-    private final int restockIntervalHours; // How often items restock
-
-    public VillageStockpile(ResourceLocation villageId, int restockIntervalHours) {
+    public VillageStockpile(ResourceLocation villageId) {
         this.villageId = villageId;
         this.inventory = new HashMap<>();
         this.baselineAmounts = new HashMap<>();
         this.lastRestockTime = new HashMap<>();
-        this.restockIntervalHours = restockIntervalHours;
     }
 
     /**
@@ -52,17 +48,15 @@ public class VillageStockpile {
      */
     public boolean removeItems(String itemId, int quantity) {
         int current = getQuantity(itemId);
-        if (current < quantity) return false;
+        if (current < quantity)
+            return false;
 
         inventory.put(itemId, current - quantity);
         return true;
     }
 
     /**
-     * Calculate price multiplier based on supply/demand
-     * Returns a float that modifies the base price
-     * > 1.0 means more expensive (demand/shortage)
-     * < 1.0 means cheaper (surplus)
+     * Calculate price multiplier based on supply/demand Returns a float that modifies the base price > 1.0 means more expensive (demand/shortage) < 1.0 means cheaper (surplus)
      *
      * @param itemId The item to check
      * @param demandThreshold Percentage below which demand multiplier applies (e.g., 0.25)
@@ -70,13 +64,7 @@ public class VillageStockpile {
      * @param demandMultiplier How much to multiply when in demand (e.g., 1.5)
      * @param surplusMultiplier How much to multiply when surplus (e.g., 0.5)
      */
-    public float getPriceMultiplier(
-            String itemId,
-            float demandThreshold,
-            float surplusThreshold,
-            float demandMultiplier,
-            float surplusMultiplier
-    ) {
+    public float getPriceMultiplier(String itemId, float demandThreshold, float surplusThreshold, float demandMultiplier, float surplusMultiplier) {
         int baseline = baselineAmounts.getOrDefault(itemId, 64);
         int current = getQuantity(itemId);
 

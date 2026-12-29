@@ -27,12 +27,12 @@ public class GlobalVillagerScheduleConfig {
         if (json == null) {
             return defaults();
         }
-        int sleepStart = readRange(json, "sleep_start", 14000);
-        int sleepEnd = readRange(json, "sleep_end", 24000);
-        int workStart = readRange(json, "work_start", 2000);
-        int workEnd = readRange(json, "work_end", 8000);
-        int socialStart = readRange(json, "social_start", 8000);
-        int socialEnd = readRange(json, "social_end", 11000);
+        int sleepStart = readRange(json, DataKeys.GlobalScheduleFile.SLEEP_START, 14000);
+        int sleepEnd = readRange(json, DataKeys.GlobalScheduleFile.SLEEP_END, 24000);
+        int workStart = readRange(json, DataKeys.GlobalScheduleFile.WORK_START, 2000);
+        int workEnd = readRange(json, DataKeys.GlobalScheduleFile.WORK_END, 8000);
+        int socialStart = readRange(json, DataKeys.GlobalScheduleFile.SOCIAL_START, 8000);
+        int socialEnd = readRange(json, DataKeys.GlobalScheduleFile.SOCIAL_END, 11000);
 
         return new GlobalVillagerScheduleConfig(sleepStart, sleepEnd, workStart, workEnd, socialStart, socialEnd);
     }

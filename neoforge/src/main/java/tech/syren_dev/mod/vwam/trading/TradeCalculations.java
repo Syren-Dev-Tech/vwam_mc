@@ -1,20 +1,21 @@
 package tech.syren_dev.mod.vwam.trading;
 
-import tech.syren_dev.mod.vwam.data.ItemDefinition;
 import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Utility class for calculating trade-related metrics.
- * Handles calculations for item counts, values, and other trade mechanics.
+ * Utility class for calculating trade-related metrics. Handles calculations for item counts, values, and other trade mechanics.
  */
 public class TradeCalculations {
+    private TradeCalculations() {
+        /* This utility class should not be instantiated */
+    }
+
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsTrading");
 
     /**
-     * Calculate how many items are needed to equal 1 emerald based on the item's value.
-     * This takes into consideration the item's value from the items.json definition.
+     * Calculate how many items are needed to equal 1 emerald based on the item's value. This takes into consideration the item's value from the items.json definition.
      *
      * Example: minecraft:stick has a value of 0.0312, so 1/0.0312 ≈ 32 sticks per 1 emerald
      *

@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.slf4j.Logger;
@@ -28,12 +29,14 @@ public class ExecuteTradePacket implements CustomPacketPayload {
     public final String tradeItem;
     public final boolean isBuyTrade; // true = buy from villager, false = sell to villager
     public final ResourceLocation villageId;
+    public final ResourceLocation professionId;
 
-    public ExecuteTradePacket(int villagerEntityId, String tradeItem, boolean isBuyTrade, ResourceLocation villageId) {
+    public ExecuteTradePacket(int villagerEntityId, String tradeItem, boolean isBuyTrade, ResourceLocation villageId, ResourceLocation professionId) {
         this.villagerEntityId = villagerEntityId;
         this.tradeItem = tradeItem;
         this.isBuyTrade = isBuyTrade;
         this.villageId = villageId;
+        this.professionId = professionId;
     }
 
     public static void encode(ExecuteTradePacket packet, FriendlyByteBuf buf) {
@@ -41,6 +44,7 @@ public class ExecuteTradePacket implements CustomPacketPayload {
         buf.writeUtf(packet.tradeItem);
         buf.writeBoolean(packet.isBuyTrade);
         buf.writeResourceLocation(packet.villageId);
+        buf.writeResourceLocation(packet.professionId);
     }
 
     public static ExecuteTradePacket decode(FriendlyByteBuf buf) {
@@ -48,7 +52,8 @@ public class ExecuteTradePacket implements CustomPacketPayload {
         String tradeItem = buf.readUtf();
         boolean isBuyTrade = buf.readBoolean();
         ResourceLocation villageId = buf.readResourceLocation();
-        return new ExecuteTradePacket(villagerEntityId, tradeItem, isBuyTrade, villageId);
+        ResourceLocation professionId = buf.readResourceLocation();
+        return new ExecuteTradePacket(villagerEntityId, tradeItem, isBuyTrade, villageId, professionId);
     }
 
     @Override
@@ -72,32 +77,35 @@ public class ExecuteTradePacket implements CustomPacketPayload {
                 return;
             }
 
-            // Get the villager entity from the world
+            // Get the merchant entity from the world
             Entity entity = serverLevel.getEntity(packet.villagerEntityId);
-            if (!(entity instanceof Villager villager)) {
-                LOGGER.warn("Entity {} is not a villager or was unloaded!", packet.villagerEntityId);
+            if (!(entity instanceof LivingEntity merchant)) {
+                LOGGER.warn("Entity {} is not a living merchant or was unloaded!", packet.villagerEntityId);
                 return;
             }
 
-            String boundVillage = tech.syren_dev.mod.vwam.village.VillageDetector.getVillageId(villager);
-            if (!serverPlayer.isAlive() || !villager.isAlive() || serverPlayer.distanceToSqr(villager) > 64
-                    || !serverPlayer.hasLineOfSight(villager) || boundVillage == null
+            if (!serverPlayer.isAlive() || !merchant.isAlive() || serverPlayer.distanceToSqr(merchant) > 64
+                    || !serverPlayer.hasLineOfSight(merchant)) {
+                return;
+            }
+
+            if (merchant instanceof Villager villager) {
+                String boundVillage = tech.syren_dev.mod.vwam.village.VillageDetector.getVillageId(villager);
+                if (boundVillage == null
                     || !ResourceLocation.fromNamespaceAndPath("vwam", boundVillage).equals(packet.villageId)
                     || !tech.syren_dev.mod.vwam.villager.VillagerRoutineManager.getInstance()
-                        .getRoutineStatus(villager).canTrade()) return;
+                        .getRoutineStatus(villager).canTrade()) {
+                    return;
+                }
+            }
 
             LOGGER.info("Server received ExecuteTrade packet: {} trade for {} from villager {} in village {}",
                     packet.isBuyTrade ? "BUY" : "SELL", packet.tradeItem, packet.villagerEntityId, packet.villageId);
 
             // Get profession trades and village config
-            String professionIdStr = villager.getPersistentData().getString("CustomProfession");
-            if (professionIdStr.isEmpty()) {
-                LOGGER.warn("Villager {} has no CustomProfession NBT tag", villager.getId());
-                return;
-            }
-
-            ResourceLocation professionId = ResourceLocation.parse(professionIdStr);
-            int villagerLevel = villager.getVillagerData().getLevel();
+            String professionIdStr = merchant.getPersistentData().getString("CustomProfession");
+            ResourceLocation professionId = professionIdStr.isEmpty() ? packet.professionId : ResourceLocation.parse(professionIdStr);
+            int villagerLevel = merchant instanceof Villager villager ? villager.getVillagerData().getLevel() : 1;
 
             ProfessionTrade professionTrade = RegistryHandler.getInstance().getProfessionTrade(professionId, villagerLevel).orElse(null);
             if (professionTrade == null) {
@@ -114,8 +122,9 @@ public class ExecuteTradePacket implements CustomPacketPayload {
             // Find the trade in the profession
             ProfessionTrade.Trade trade = null;
             for (ProfessionTrade.Trade t : professionTrade.getTrades()) {
-                if (t.item.equals(packet.tradeItem)) {
-                    // Check if trade type matches
+                boolean idMatch = t.id != null && t.id.equals(packet.tradeItem);
+                boolean legacyMatch = t.item.equals(packet.tradeItem);
+                if (idMatch || legacyMatch) {
                     if (packet.isBuyTrade && t.canBuyFromVillager()) {
                         trade = t;
                         break;
@@ -136,9 +145,9 @@ public class ExecuteTradePacket implements CustomPacketPayload {
             // Execute the trade
             String error;
             if (packet.isBuyTrade) {
-                error = TradeExecutor.executeBuyTrade(serverPlayer, villager, trade, villageManager, villageConfig, packet.villageId);
+                error = TradeExecutor.executeBuyTrade(serverPlayer, merchant, trade, villageManager, villageConfig, packet.villageId);
             } else {
-                error = TradeExecutor.executeSellTrade(serverPlayer, villager, trade, villageManager, villageConfig, packet.villageId);
+                error = TradeExecutor.executeSellTrade(serverPlayer, merchant, trade, villageManager, villageConfig, packet.villageId);
             }
 
             if (error != null) {
@@ -148,7 +157,7 @@ public class ExecuteTradePacket implements CustomPacketPayload {
             } else {
                 LOGGER.info("Trade executed successfully for {}",  serverPlayer.getName().getString());
                 // Send success message
-                String successMsg = String.format("§aTraded with %s", villager.getName().getString());
+                String successMsg = String.format("§aTraded with %s", merchant.getName().getString());
                 serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal(successMsg), true);
             }
             LOGGER.info("[PACKET] Work complete, returning");

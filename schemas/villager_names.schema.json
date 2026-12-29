@@ -1,0 +1,40 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/villager_names.schema.json",
+    "title": "VWAM Villager Names",
+    "type": "object",
+    "properties": {
+        "first_names": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "minItems": 1
+        },
+        "last_names": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "minItems": 1
+        },
+        "suffixes": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "minItems": 1
+        },
+        "base_suffix_chance": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+        },
+        "inherited_suffix_chance": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+        }
+    },
+    "additionalProperties": false
+}

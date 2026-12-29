@@ -1,0 +1,64 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/production_recipe.schema.json",
+    "title": "VWAM Production Recipe",
+    "type": "object",
+    "required": [
+        "recipe_id",
+        "output_item"
+    ],
+    "properties": {
+        "recipe_id": {
+            "type": "string"
+        },
+        "min_level": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "output_item": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+        },
+        "output_quantity": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "max_stock": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "priority": {
+            "type": "integer"
+        },
+        "base_production_hours": {
+            "type": "number",
+            "exclusiveMinimum": 0
+        },
+        "generation_time_hours": {
+            "type": "number",
+            "exclusiveMinimum": 0
+        },
+        "ingredients": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "item",
+                    "quantity"
+                ],
+                "properties": {
+                    "item": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "additionalProperties": false
+            }
+        }
+    },
+    "additionalProperties": false
+}

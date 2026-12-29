@@ -23,9 +23,9 @@ public class CustomWorkstation {
      * Deserialize from JSON object
      */
     public static CustomWorkstation fromJson(ResourceLocation id, JsonObject json) {
-        ResourceLocation blockId = ResourceLocation.parse(json.get("block").getAsString());
-        String displayName = json.has("display_name") ? json.get("display_name").getAsString() : id.getPath();
-        boolean isPointOfInterest = json.has("is_poi") ? json.get("is_poi").getAsBoolean() : true;
+        ResourceLocation blockId = ResourceLocation.parse(json.get(DataKeys.WorkstationFile.BLOCK).getAsString());
+        String displayName = json.has(DataKeys.WorkstationFile.DISPLAY_NAME) ? json.get(DataKeys.WorkstationFile.DISPLAY_NAME).getAsString() : id.getPath();
+        boolean isPointOfInterest = !json.has(DataKeys.WorkstationFile.IS_POI) || json.get(DataKeys.WorkstationFile.IS_POI).getAsBoolean();
 
         return new CustomWorkstation(id, blockId, displayName, isPointOfInterest);
     }

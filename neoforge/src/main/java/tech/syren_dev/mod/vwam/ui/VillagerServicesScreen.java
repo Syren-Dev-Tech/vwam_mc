@@ -2,6 +2,7 @@ package tech.syren_dev.mod.vwam.ui;
 
 import tech.syren_dev.mod.vwam.data.VillageConfiguration;
 import tech.syren_dev.mod.vwam.data.ProfessionTrade;
+import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import tech.syren_dev.mod.vwam.network.CloseVillagerTradeScreenPacket;
 import tech.syren_dev.lib.slml.CustomScreen;
 import tech.syren_dev.lib.slml.builder.UIBuilder;
@@ -311,14 +312,7 @@ public class VillagerServicesScreen extends CustomScreen {
      * Get profession level name
      */
     private String getProfessionLevelName(int level) {
-        return switch (level) {
-            case 1 -> "Novice";
-            case 2 -> "Apprentice";
-            case 3 -> "Journeyman";
-            case 4 -> "Expert";
-            case 5 -> "Master";
-            default -> "Unknown (Level " + level + ")";
-        };
+        return RegistryHandler.getVillagerLevelRanksConfig().getRankName(level);
     }
 
     /**

@@ -22,8 +22,8 @@ public class VillageEntityConfig {
 
     public static VillageEntityConfig fromJson(JsonObject json) {
         Set<String> ids = new HashSet<>();
-        if (json.has("villager_entities") && json.get("villager_entities").isJsonArray()) {
-            JsonArray arr = json.getAsJsonArray("villager_entities");
+        if (json.has(DataKeys.VillageEntitiesFile.VILLAGER_ENTITIES) && json.get(DataKeys.VillageEntitiesFile.VILLAGER_ENTITIES).isJsonArray()) {
+            JsonArray arr = json.getAsJsonArray(DataKeys.VillageEntitiesFile.VILLAGER_ENTITIES);
             for (int i = 0; i < arr.size(); i++) {
                 try {
                     ResourceLocation id = ResourceLocation.parse(arr.get(i).getAsString());

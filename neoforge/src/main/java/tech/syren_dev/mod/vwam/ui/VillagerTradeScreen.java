@@ -1,7 +1,9 @@
 package tech.syren_dev.mod.vwam.ui;
 
 import tech.syren_dev.mod.vwam.data.VillageConfiguration;
+import tech.syren_dev.mod.vwam.data.DataKeys.OutputArgs;
 import tech.syren_dev.mod.vwam.data.ProfessionTrade;
+import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import tech.syren_dev.mod.vwam.network.CloseVillagerTradeScreenPacket;
 import tech.syren_dev.lib.slml.CustomScreen;
 import tech.syren_dev.lib.slml.builder.UIBuilder;
@@ -13,7 +15,9 @@ import tech.syren_dev.mod.vwam.village.VillageManager;
 import tech.syren_dev.mod.vwam.village.VillageReputation;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.resources.ResourceLocation;
@@ -28,23 +32,25 @@ import org.slf4j.LoggerFactory;
 public class VillagerTradeScreen extends CustomScreen {
     private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:VillagerTradeScreen");
 
-    private final Villager villager;
+    private final LivingEntity villager;
     private final int villagerEntityId;
     private final ProfessionTrade professionTrade;
-    private final VillageManager villageManager;
-    private final VillageConfiguration villageConfig;
     private final ResourceLocation villageId;
+    private final String statusMessage;
     private boolean buttonsInitialized = false;
     private int renderFrameCount = 0;
 
-    public VillagerTradeScreen(Player player, Villager villager, ProfessionTrade professionTrade, VillageManager villageManager, VillageConfiguration villageConfig, ResourceLocation villageId) {
+    public VillagerTradeScreen(Player player, LivingEntity villager, ProfessionTrade professionTrade, VillageManager villageManager, VillageConfiguration villageConfig, ResourceLocation villageId) {
+        this(player, villager, professionTrade, villageManager, villageConfig, villageId, "Ready to trade");
+    }
+
+    public VillagerTradeScreen(Player player, LivingEntity villager, ProfessionTrade professionTrade, VillageManager villageManager, VillageConfiguration villageConfig, ResourceLocation villageId, String statusMessage) {
         super(player, "vwam", "villager_trade_screen");
         this.villager = villager;
         this.villagerEntityId = villager.getId();
         this.professionTrade = professionTrade;
-        this.villageManager = villageManager;
-        this.villageConfig = villageConfig;
         this.villageId = villageId;
+        this.statusMessage = statusMessage == null || statusMessage.isBlank() ? "Ready to trade" : statusMessage;
 
         this.setOnCloseCallback((Minecraft mc) -> {
             CloseVillagerTradeScreenPacket packet = new CloseVillagerTradeScreenPacket(villagerEntityId);
@@ -58,59 +64,64 @@ public class VillagerTradeScreen extends CustomScreen {
         });
 
         String villageName = villageConfig.getDisplayName();
-        String residentText = "Resident of " + villageName;
-
         this.definePlaceholder("village_name", villageName);
-        this.definePlaceholder("resident_text", residentText);
+        this.definePlaceholder("resident_text", "Resident of " + villageName);
 
-        String profName = villager.getVillagerData().getProfession().toString().replace("minecraft:", "").replace("_", " ");
-
+        String profName = getProfessionDisplayName();
         this.definePlaceholder("profession_normal", profName);
+        this.definePlaceholder("profession", capitalizeFirstLetter(profName));
+        this.definePlaceholder("villager_name", getVillagerName(villager));
+        this.definePlaceholder("reputation", getReputationLevel(player, villageManager));
+        this.definePlaceholder("village_emeralds", String.valueOf(getVillageEmeraldCount(villageManager)));
+        this.definePlaceholder("player_emeralds", String.valueOf(getPlayerEmeraldCount(player)));
+        this.definePlaceholder("status_message", this.statusMessage);
+    }
 
-        if (!profName.isEmpty()) {
-            profName = profName.substring(0, 1).toUpperCase() + profName.substring(1);
+    private String capitalizeFirstLetter(String text) {
+        if (text.isEmpty()) {
+            return text;
+        }
+        return text.substring(0, 1).toUpperCase() + text.substring(1);
+    }
+
+    private String getVillagerName(LivingEntity villager) {
+        return villager.hasCustomName() ? villager.getCustomName().getString() : "Villager";
+    }
+
+    private String getReputationLevel(Player player, VillageManager villageManager) {
+        if (player == null || player.getUUID() == null) {
+            return "Unknown";
         }
 
-        this.definePlaceholder("profession", profName);
-
-        // Define villager_name: use custom name if available, otherwise default to "Villager"
-        String villagerName = villager.hasCustomName() ? villager.getCustomName().getString() : "Villager";
-        this.definePlaceholder("villager_name", villagerName);
-
-        String reputationLevel = "Unknown";
-        if (player != null && player.getUUID() != null) {
-            VillageManager.Village village = villageManager.getVillage(villageId).orElse(null);
-            if (village != null) {
-                VillageReputation reputation = village.getReputation();
-                if (reputation != null) {
-                    float rep = reputation.getReputation(player.getUUID());
-                    reputationLevel = getReputationLevel(rep);
-                }
-            }
-        }
-
-        this.definePlaceholder("reputation", reputationLevel);
-
-        int villageEmeralds = 0;
         VillageManager.Village village = villageManager.getVillage(villageId).orElse(null);
-        if (village != null && village.getStockpile() != null) {
-            villageEmeralds = village.getStockpile().getQuantity("minecraft:emerald");
+        if (village == null) {
+            return "Unknown";
         }
 
-        this.definePlaceholder("village_emeralds", String.valueOf(villageEmeralds));
+        VillageReputation reputation = village.getReputation();
+        return reputation == null ? "Unknown" : getReputationLevel(reputation.getReputation(player.getUUID()));
+    }
 
-        int playerEmeralds = 0;
-        if (player != null && player.getInventory() != null) {
-            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-                if (player.getInventory().getItem(i).getItem().toString().contains("emerald")) {
-                    playerEmeralds += player.getInventory().getItem(i).getCount();
-                }
+    private int getVillageEmeraldCount(VillageManager villageManager) {
+        VillageManager.Village village = villageManager.getVillage(villageId).orElse(null);
+        if (village == null || village.getStockpile() == null) {
+            return 0;
+        }
+        return village.getStockpile().getQuantity("minecraft:emerald");
+    }
+
+    private int getPlayerEmeraldCount(Player player) {
+        if (player == null || player.getInventory() == null) {
+            return 0;
+        }
+
+        int emeraldCount = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).getItem().toString().contains("emerald")) {
+                emeraldCount += player.getInventory().getItem(i).getCount();
             }
         }
-
-        this.definePlaceholder("player_emeralds", String.valueOf(playerEmeralds));
-
-        this.definePlaceholder("status_message", "Ready to trade");
+        return emeraldCount;
     }
 
     /**
@@ -120,8 +131,8 @@ public class VillagerTradeScreen extends CustomScreen {
      */
     private void populateTrades(UIBuilder uiBuilder) {
         try {
-            LOGGER.info("=== POPULATING TRADES ===");
-            LOGGER.info("populateTrades() called with UIBuilder: {}", uiBuilder != null);
+            LOGGER.debug("=== POPULATING TRADES ===");
+            LOGGER.debug("populateTrades() called with UIBuilder: {}", uiBuilder != null);
             LOGGER.debug("Populating profession-specific trades...");
 
             if (professionTrade == null) {
@@ -130,7 +141,7 @@ public class VillagerTradeScreen extends CustomScreen {
             }
 
             // Log villager profession information
-            String professionName = villager.getVillagerData().getProfession().toString().replace("minecraft:", "").replace("_", " ");
+            String professionName = getProfessionDisplayName();
             if (!professionName.isEmpty()) {
                 professionName = professionName.substring(0, 1).toUpperCase() + professionName.substring(1);
             }
@@ -138,31 +149,30 @@ public class VillagerTradeScreen extends CustomScreen {
             int professionLevel = professionTrade.getLevel();
             String levelName = getProfessionLevelName(professionLevel);
 
-            LOGGER.info("Profession: {}, Level: {} ({})", professionName, professionLevel, levelName);
+            LOGGER.debug("Profession: {}, Level: {} ({})", professionName, professionLevel, levelName);
 
             // Generate trades JSON from profession trades
             JsonArray tradesArray = generateTradesFromProfession();
 
-            LOGGER.info("Generated {} unique trades from profession data", tradesArray.size());
+            LOGGER.debug("Generated {} unique trades from profession data", tradesArray.size());
             for (int i = 0; i < tradesArray.size(); i++) {
                 JsonObject trade = tradesArray.get(i).getAsJsonObject();
-                LOGGER.info("  Trade {}: {} - Buy:{}, Sell:{}", i + 1, trade.get("trade_output").getAsString(), trade.get("can_buy").getAsBoolean(), trade.get("can_sell").getAsBoolean());
+                LOGGER.debug("  Trade {}: {} - Buy:{}, Sell:{}", i + 1, trade.get("trade_output").getAsString(), trade.get("can_buy").getAsBoolean(), trade.get("can_sell").getAsBoolean());
             }
 
             // Set the datasource dynamically using UIBuilder's new setDataSource method
-            LOGGER.info("Setting datasource 'available_trades' with {} items...", tradesArray.size());
+            LOGGER.debug("Setting datasource 'available_trades' with {} items...", tradesArray.size());
             uiBuilder.setDataSource("available_trades", tradesArray);
-            LOGGER.info("Successfully injected {} trades into UIBuilder datasource", tradesArray.size());
-            LOGGER.info("=== END TRADES ===");
+            LOGGER.debug("Successfully injected {} trades into UIBuilder datasource", tradesArray.size());
+            LOGGER.debug("=== END TRADES ===");
 
         } catch (Exception e) {
             LOGGER.error("Error populating trades", e);
-            e.printStackTrace();
         }
     }
 
     private JsonArray generateTradesFromProfession() {
-        LOGGER.info("generateTradesFromProfession() called");
+        LOGGER.debug("generateTradesFromProfession() called");
         JsonArray trades = new JsonArray();
 
         if (professionTrade == null || professionTrade.getTrades() == null) {
@@ -170,105 +180,161 @@ public class VillagerTradeScreen extends CustomScreen {
             return trades;
         }
 
-        LOGGER.info("Profession has {} total trades", professionTrade.getTrades().length);
+        ProfessionTrade.Trade[] professionTrades = professionTrade.getTrades();
+        LOGGER.info("Profession has {} total trades", professionTrades.length);
 
-        // Track unique items to avoid duplicates
-        java.util.Set<String> processedItems = new java.util.HashSet<>();
-
-        for (ProfessionTrade.Trade trade : professionTrade.getTrades()) {
-            // Skip if we've already processed this item (take the first occurrence)
-            if (processedItems.contains(trade.item)) {
-                continue;
-            }
-            processedItems.add(trade.item);
-
-            JsonObject tradeObj = new JsonObject();
-
-            // Basic trade info
-            tradeObj.addProperty("trade_output", trade.item);
-            tradeObj.addProperty("trade_output_qty", trade.count);
-            tradeObj.addProperty("trade_level", trade.level);
-            tradeObj.addProperty("trade_emerald_value", 1);
-
-            // Determine buy/sell availability
-            boolean canBuy = trade.canBuyFromVillager();
-            boolean canSell = trade.canSellToVillager();
-
-            tradeObj.addProperty("can_buy", canBuy);
-            tradeObj.addProperty("can_sell", canSell);
-
-            // Add disabled states for buttons (string values for XML template)
-            tradeObj.addProperty("buy_disabled", canBuy ? "false" : "true");
-            tradeObj.addProperty("sell_disabled", canSell ? "false" : "true");
-
-            // Set trade type based on what's available
-            String tradeType;
-            if (canBuy && canSell) {
-                tradeType = "Buys & Sells";
-            } else if (canBuy) {
-                tradeType = "Sells";
-            } else if (canSell) {
-                tradeType = "Buys";
-            } else {
-                tradeType = "No Trade";
-            }
-            tradeObj.addProperty("trade_type", tradeType);
-
-            // Reputation requirements
-            if (canBuy) {
-                tradeObj.addProperty("trade_reputation_to_buy", String.format("%.1f", trade.getBuyReputation()));
-            } else {
-                tradeObj.addProperty("trade_reputation_to_buy", "N/A");
-            }
-
-            if (canSell) {
-                tradeObj.addProperty("trade_reputation_to_sell", String.format("%.1f", trade.getSellReputation()));
-            } else {
-                tradeObj.addProperty("trade_reputation_to_sell", "N/A");
-            }
-
-            // Additional fields for compatibility with trade_item.xml
-            tradeObj.addProperty("trade_input", trade.item);
-            tradeObj.addProperty("trade_input_qty", trade.count);
-            tradeObj.addProperty("trade_cost", trade.count + " " + trade.item);
-            tradeObj.addProperty("trade_reputation", "0");
-            tradeObj.addProperty("item_rarity_color", "#CCCCCC");
-            tradeObj.addProperty("stockpile_count", "0");
-
-            // Calculate item count per emerald based on item value from items.json
-            int itemCountPerEmerald = tech.syren_dev.mod.vwam.trading.TradeCalculations.getItemCountPerEmerald(trade.item);
-            tradeObj.addProperty("item_count_per_emerald", itemCountPerEmerald);
-
-            trades.add(tradeObj);
+        java.util.Map<String, AggregatedTrade> aggregated = aggregateTrades(professionTrades);
+        for (AggregatedTrade aggregatedTrade : aggregated.values()) {
+            trades.add(createTradeJson(aggregatedTrade));
         }
 
         return trades;
+    }
+
+    private java.util.Map<String, AggregatedTrade> aggregateTrades(ProfessionTrade.Trade[] professionTrades) {
+        java.util.Map<String, AggregatedTrade> aggregated = new java.util.LinkedHashMap<>();
+
+        for (ProfessionTrade.Trade trade : professionTrades) {
+            AggregatedTrade aggregatedTrade = getOrCreateAggregatedTrade(aggregated, trade);
+            addTradeDirections(aggregatedTrade, trade);
+        }
+
+        return aggregated;
+    }
+
+    private AggregatedTrade getOrCreateAggregatedTrade(java.util.Map<String, AggregatedTrade> aggregated, ProfessionTrade.Trade trade) {
+        String displayName = getTradeDisplayName(trade);
+        String mergeKey = trade.item + "|" + displayName + "|" + trade.count + "|" + trade.level;
+        AggregatedTrade aggregatedTrade = aggregated.get(mergeKey);
+
+        if (aggregatedTrade == null) {
+            aggregatedTrade = new AggregatedTrade(displayName, trade.item, trade.count, trade.level);
+            aggregated.put(mergeKey, aggregatedTrade);
+        }
+
+        return aggregatedTrade;
+    }
+
+    private void addTradeDirections(AggregatedTrade aggregatedTrade, ProfessionTrade.Trade trade) {
+        if (trade.canBuyFromVillager() && aggregatedTrade.buyTradeId == null) {
+            aggregatedTrade.buyTradeId = trade.id;
+            aggregatedTrade.buyRep = trade.getBuyReputation();
+        }
+        if (trade.canSellToVillager() && aggregatedTrade.sellTradeId == null) {
+            aggregatedTrade.sellTradeId = trade.id;
+            aggregatedTrade.sellRep = trade.getSellReputation();
+        }
+    }
+
+    private JsonObject createTradeJson(AggregatedTrade aggregatedTrade) {
+        JsonObject tradeObj = new JsonObject();
+        boolean canBuy = aggregatedTrade.buyTradeId != null;
+        boolean canSell = aggregatedTrade.sellTradeId != null;
+
+        addTradeProperties(tradeObj, aggregatedTrade, canBuy, canSell);
+        tradeObj.addProperty("item_count_per_emerald", tech.syren_dev.mod.vwam.trading.TradeCalculations.getItemCountPerEmerald(aggregatedTrade.itemId));
+
+        return tradeObj;
+    }
+
+    private void addTradeProperties(JsonObject tradeObj, AggregatedTrade aggregatedTrade, boolean canBuy, boolean canSell) {
+        tradeObj.addProperty("trade_output", aggregatedTrade.itemId);
+        tradeObj.addProperty("trade_label", aggregatedTrade.displayName);
+        tradeObj.addProperty("buy_trade_id", canBuy ? aggregatedTrade.buyTradeId : "");
+        tradeObj.addProperty("sell_trade_id", canSell ? aggregatedTrade.sellTradeId : "");
+        tradeObj.addProperty("trade_output_qty", aggregatedTrade.count);
+        tradeObj.addProperty("trade_level", aggregatedTrade.level);
+        tradeObj.addProperty("trade_emerald_value", 1);
+        tradeObj.addProperty("can_buy", canBuy);
+        tradeObj.addProperty("can_sell", canSell);
+        tradeObj.addProperty("buy_disabled", canBuy ? "false" : "true");
+        tradeObj.addProperty("sell_disabled", canSell ? "false" : "true");
+        tradeObj.addProperty("trade_type", getTradeType(canBuy, canSell));
+        tradeObj.addProperty("trade_reputation_to_buy", getReputationText(canBuy, aggregatedTrade.buyRep));
+        tradeObj.addProperty("trade_reputation_to_sell", getReputationText(canSell, aggregatedTrade.sellRep));
+        tradeObj.addProperty("trade_input", aggregatedTrade.itemId);
+        tradeObj.addProperty("trade_input_qty", aggregatedTrade.count);
+        tradeObj.addProperty("trade_cost", aggregatedTrade.count + " " + aggregatedTrade.itemId);
+        tradeObj.addProperty("trade_reputation", "0");
+        tradeObj.addProperty("item_rarity_color", "#CCCCCC");
+        tradeObj.addProperty("stockpile_count", "0");
+    }
+
+    private String getTradeType(boolean canBuy, boolean canSell) {
+        if (canBuy && canSell) {
+            return "Buys & Sells";
+        }
+        if (canBuy) {
+            return "Sells";
+        }
+        if (canSell) {
+            return "Buys";
+        }
+        return "No Trade";
+    }
+
+    private String getReputationText(boolean available, Double reputation) {
+        if (available && reputation != null) {
+            return String.format("%.1f", reputation);
+        }
+        return "N/A";
+    }
+
+    private static class AggregatedTrade {
+        final String displayName;
+        final String itemId;
+        final int count;
+        final int level;
+        String buyTradeId;
+        String sellTradeId;
+        Double buyRep;
+        Double sellRep;
+
+        private AggregatedTrade(String displayName, String itemId, int count, int level) {
+            this.displayName = displayName;
+            this.itemId = itemId;
+            this.count = count;
+            this.level = level;
+        }
+    }
+
+    private String getTradeDisplayName(ProfessionTrade.Trade trade) {
+        if (trade.outputSpell != null && !trade.outputSpell.isBlank()) {
+            return trade.outputSpell;
+        }
+        if (trade.outputArgsJson != null && !trade.outputArgsJson.isBlank()) {
+            try {
+                var parsed = JsonParser.parseString(trade.outputArgsJson);
+                if (parsed.isJsonObject()) {
+                    var obj = parsed.getAsJsonObject();
+                    if (obj.has(OutputArgs.SPELL_ID)) {
+                        return obj.get(OutputArgs.SPELL_ID).getAsString();
+                    }
+                }
+            } catch (Exception ignored) {
+                // Ignored
+            }
+        }
+        return trade.item;
     }
 
     /**
      * Get profession level name from level number (1-5)
      */
     private String getProfessionLevelName(int level) {
-        return switch (level) {
-            case 1 -> "Novice";
-            case 2 -> "Apprentice";
-            case 3 -> "Journeyman";
-            case 4 -> "Expert";
-            case 5 -> "Master";
-            default -> "Unknown (Level " + level + ")";
-        };
+        return RegistryHandler.getVillagerLevelRanksConfig().getRankName(level);
     }
 
-    /**
-     * Get the display name for a villager. Returns custom name if tagged, otherwise returns "Villager" as default.
-     *
-     * @return The villager's display name or "Villager" if unnamed
-     */
-    private String getVillagerDisplayName() {
-        if (villager != null && villager.hasCustomName()) {
-            return villager.getCustomName().getString();
+    private String getProfessionDisplayName() {
+        if (villager instanceof Villager baseVillager) {
+            return baseVillager.getVillagerData().getProfession().toString().replace("minecraft:", "").replace("_", " ");
         }
-        return "Villager";
+        if (professionTrade != null && professionTrade.getProfessionId() != null) {
+            String path = professionTrade.getProfessionId().getPath();
+            int slash = path.lastIndexOf('/');
+            return (slash >= 0 ? path.substring(slash + 1) : path).replace('_', ' ');
+        }
+        return "merchant";
     }
 
     /**
@@ -348,50 +414,46 @@ public class VillagerTradeScreen extends CustomScreen {
             // Each child of trades_grid is a repeated trade item container
             int tradeIndex = 0;
             for (UIElement child : tradeItems) {
-                if (!(child instanceof PartElement tradeItem)) {
-                    continue;
+                if (child instanceof PartElement tradeItem && tradeIndex < tradesList.size()) {
+                    JsonObject tradeData = tradesList.get(tradeIndex);
+                    String tradeOutput = tradeData.get("trade_output").getAsString();
+                    String tradeLabel = tradeData.has("trade_label") ? tradeData.get("trade_label").getAsString() : tradeOutput;
+                    String buyTradeId = tradeData.has("buy_trade_id") ? tradeData.get("buy_trade_id").getAsString() : tradeOutput;
+                    String sellTradeId = tradeData.has("sell_trade_id") ? tradeData.get("sell_trade_id").getAsString() : tradeOutput;
+                    boolean canBuy = tradeData.get("can_buy").getAsBoolean();
+                    boolean canSell = tradeData.get("can_sell").getAsBoolean();
+
+                    LOGGER.debug("  Setting up buttons for trade item {}: {} (buy={}, sell={})", tradeIndex, tradeLabel, canBuy, canSell);
+
+                    // Find buy button in this trade item
+                    UIElement buyBtnElem = findElementInContainer(tradeItem, "buy_btn");
+                    if (buyBtnElem instanceof ButtonElement buyBtn && canBuy) {
+                        final String tradeKey = buyTradeId;
+                        buyBtn.setOnClickCallback(() -> {
+                            LOGGER.info("[BUTTON CLICK] Buy button clicked for {} from thread {}", tradeKey, Thread.currentThread().getName());
+                            executeTrade(tradeKey, true);
+                        });
+                        LOGGER.debug("    Set up buy button callback for {}", tradeLabel);
+                    }
+
+                    // Find sell button in this trade item
+                    UIElement sellBtnElem = findElementInContainer(tradeItem, "sell_btn");
+                    if (sellBtnElem instanceof ButtonElement sellBtn && canSell) {
+                        final String tradeKey = sellTradeId;
+                        sellBtn.setOnClickCallback(() -> {
+                            LOGGER.info("[BUTTON CLICK] Sell button clicked for {} from thread {}", tradeKey, Thread.currentThread().getName());
+                            executeTrade(tradeKey, false);
+                        });
+                        LOGGER.debug("    Set up sell button callback for {}", tradeLabel);
+                    }
+
+                    tradeIndex++;
                 }
 
-                if (tradeIndex >= tradesList.size()) {
-                    break;
-                }
-
-                JsonObject tradeData = tradesList.get(tradeIndex);
-                String tradeOutput = tradeData.get("trade_output").getAsString();
-                boolean canBuy = tradeData.get("can_buy").getAsBoolean();
-                boolean canSell = tradeData.get("can_sell").getAsBoolean();
-
-                LOGGER.debug("  Setting up buttons for trade item {}: {} (buy={}, sell={})", tradeIndex, tradeOutput, canBuy, canSell);
-
-                // Find buy button in this trade item
-                UIElement buyBtnElem = findElementInContainer(tradeItem, "buy_btn");
-                if (buyBtnElem instanceof ButtonElement buyBtn && canBuy) {
-                    final String itemName = tradeOutput;
-                    buyBtn.setOnClickCallback(() -> {
-                        LOGGER.info("[BUTTON CLICK] Buy button clicked for {} from thread {}", itemName, Thread.currentThread().getName());
-                        executeTrade(itemName, true);
-                    });
-                    LOGGER.debug("    Set up buy button callback for {}", tradeOutput);
-                }
-
-                // Find sell button in this trade item
-                UIElement sellBtnElem = findElementInContainer(tradeItem, "sell_btn");
-                if (sellBtnElem instanceof ButtonElement sellBtn && canSell) {
-                    final String itemName = tradeOutput;
-                    sellBtn.setOnClickCallback(() -> {
-                        LOGGER.info("[BUTTON CLICK] Sell button clicked for {} from thread {}", itemName, Thread.currentThread().getName());
-                        executeTrade(itemName, false);
-                    });
-                    LOGGER.debug("    Set up sell button callback for {}", tradeOutput);
-                }
-
-                tradeIndex++;
+                LOGGER.debug("Trade buttons setup complete");
             }
-
-            LOGGER.debug("Trade buttons setup complete");
         } catch (Exception e) {
             LOGGER.error("Error setting up trade buttons", e);
-            e.printStackTrace();
         }
     }
 
@@ -418,7 +480,7 @@ public class VillagerTradeScreen extends CustomScreen {
      */
     private void executeTrade(String itemName, boolean isBuy) {
         LOGGER.info("[TRADE EXECUTE] Executing {} trade for {} from thread {}", isBuy ? "buy" : "sell", itemName, Thread.currentThread().getName());
-        tech.syren_dev.mod.vwam.network.ExecuteTradePacket packet = new tech.syren_dev.mod.vwam.network.ExecuteTradePacket(villagerEntityId, itemName, isBuy, villageId);
+        tech.syren_dev.mod.vwam.network.ExecuteTradePacket packet = new tech.syren_dev.mod.vwam.network.ExecuteTradePacket(villagerEntityId, itemName, isBuy, villageId, professionTrade != null ? professionTrade.getProfessionId() : ResourceLocation.fromNamespaceAndPath("vwam", "farmer"));
         LOGGER.info("[TRADE EXECUTE] Sending packet for {} trade", isBuy ? "buy" : "sell");
         this.minecraft.getConnection().send(packet);
         LOGGER.info("[TRADE EXECUTE] Packet sent");

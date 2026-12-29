@@ -1,6 +1,5 @@
 package tech.syren_dev.mod.vwam.events;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.Villager;
@@ -105,7 +104,6 @@ public class VillagerTradeEventHandler {
                 if (player == null) {
                     LOGGER.debug("Player {} is offline - should unfreeze villager {}", playerUUID, villagerUUID);
                     villagersToUnfreeze.add(villagerUUID);
-                    continue;
                 }
 
                 // Player is online - check if they're still actively trading

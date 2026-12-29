@@ -116,12 +116,12 @@ public class ProfessionProductionRulesConfig {
     }
 
     public static ProfessionProductionRulesConfig fromJson(JsonObject root) {
-        if (root == null || !root.has("professions") || !root.get("professions").isJsonObject()) {
+        if (root == null || !root.has(DataKeys.ProfessionProductionRulesFile.PROFESSIONS) || !root.get(DataKeys.ProfessionProductionRulesFile.PROFESSIONS).isJsonObject()) {
             return defaults();
         }
 
         Map<String, Rule> map = new HashMap<>();
-        JsonObject professions = root.getAsJsonObject("professions");
+        JsonObject professions = root.getAsJsonObject(DataKeys.ProfessionProductionRulesFile.PROFESSIONS);
 
         for (Map.Entry<String, JsonElement> entry : professions.entrySet()) {
             if (!entry.getValue().isJsonObject()) {
@@ -129,45 +129,45 @@ public class ProfessionProductionRulesConfig {
             }
             JsonObject obj = entry.getValue().getAsJsonObject();
 
-            String expectedWorkstation = obj.has("expected_workstation") ? obj.get("expected_workstation").getAsString() : "";
-            int scanRadius = obj.has("scan_radius") ? Math.max(1, obj.get("scan_radius").getAsInt()) : 16;
+            String expectedWorkstation = obj.has(DataKeys.ProfessionProductionRulesFile.EXPECTED_WORKSTATION) ? obj.get(DataKeys.ProfessionProductionRulesFile.EXPECTED_WORKSTATION).getAsString() : "";
+            int scanRadius = obj.has(DataKeys.ProfessionProductionRulesFile.SCAN_RADIUS) ? Math.max(1, obj.get(DataKeys.ProfessionProductionRulesFile.SCAN_RADIUS).getAsInt()) : 16;
 
             Set<String> cropBlocks = new HashSet<>();
-            int minNearbyCrops = obj.has("min_nearby_crops") ? Math.max(0, obj.get("min_nearby_crops").getAsInt()) : 0;
-            if (obj.has("nearby_crop_blocks") && obj.get("nearby_crop_blocks").isJsonArray()) {
-                obj.getAsJsonArray("nearby_crop_blocks").forEach(e -> cropBlocks.add(e.getAsString()));
+            int minNearbyCrops = obj.has(DataKeys.ProfessionProductionRulesFile.MIN_NEARBY_CROPS) ? Math.max(0, obj.get(DataKeys.ProfessionProductionRulesFile.MIN_NEARBY_CROPS).getAsInt()) : 0;
+            if (obj.has(DataKeys.ProfessionProductionRulesFile.NEARBY_CROP_BLOCKS) && obj.get(DataKeys.ProfessionProductionRulesFile.NEARBY_CROP_BLOCKS).isJsonArray()) {
+                obj.getAsJsonArray(DataKeys.ProfessionProductionRulesFile.NEARBY_CROP_BLOCKS).forEach(e -> cropBlocks.add(e.getAsString()));
             }
 
             Map<String, Integer> requiredEntities = new HashMap<>();
-            if (obj.has("required_entities") && obj.get("required_entities").isJsonObject()) {
-                JsonObject re = obj.getAsJsonObject("required_entities");
+            if (obj.has(DataKeys.ProfessionProductionRulesFile.REQUIRED_ENTITIES) && obj.get(DataKeys.ProfessionProductionRulesFile.REQUIRED_ENTITIES).isJsonObject()) {
+                JsonObject re = obj.getAsJsonObject(DataKeys.ProfessionProductionRulesFile.REQUIRED_ENTITIES);
                 for (String key : re.keySet()) {
                     requiredEntities.put(key, Math.max(1, re.get(key).getAsInt()));
                 }
             }
 
             WaterRequirement water = null;
-            if (obj.has("water_requirement") && obj.get("water_requirement").isJsonObject()) {
-                JsonObject wr = obj.getAsJsonObject("water_requirement");
+            if (obj.has(DataKeys.ProfessionProductionRulesFile.WATER_REQUIREMENT) && obj.get(DataKeys.ProfessionProductionRulesFile.WATER_REQUIREMENT).isJsonObject()) {
+                JsonObject wr = obj.getAsJsonObject(DataKeys.ProfessionProductionRulesFile.WATER_REQUIREMENT);
                 water = new WaterRequirement(
-                        wr.has("size_x") ? Math.max(1, wr.get("size_x").getAsInt()) : 5,
-                        wr.has("size_z") ? Math.max(1, wr.get("size_z").getAsInt()) : 5,
-                        wr.has("depth") ? Math.max(1, wr.get("depth").getAsInt()) : 3,
-                        wr.has("min_water_blocks") ? Math.max(1, wr.get("min_water_blocks").getAsInt()) : 25
+                        wr.has(DataKeys.ProfessionProductionRulesFile.SIZE_X) ? Math.max(1, wr.get(DataKeys.ProfessionProductionRulesFile.SIZE_X).getAsInt()) : 5,
+                        wr.has(DataKeys.ProfessionProductionRulesFile.SIZE_Z) ? Math.max(1, wr.get(DataKeys.ProfessionProductionRulesFile.SIZE_Z).getAsInt()) : 5,
+                        wr.has(DataKeys.ProfessionProductionRulesFile.DEPTH) ? Math.max(1, wr.get(DataKeys.ProfessionProductionRulesFile.DEPTH).getAsInt()) : 3,
+                        wr.has(DataKeys.ProfessionProductionRulesFile.MIN_WATER_BLOCKS) ? Math.max(1, wr.get(DataKeys.ProfessionProductionRulesFile.MIN_WATER_BLOCKS).getAsInt()) : 25
                 );
             }
 
             Map<String, String> outputRequiredEntity = new HashMap<>();
-            if (obj.has("output_required_entity") && obj.get("output_required_entity").isJsonObject()) {
-                JsonObject ore = obj.getAsJsonObject("output_required_entity");
+            if (obj.has(DataKeys.ProfessionProductionRulesFile.OUTPUT_REQUIRED_ENTITY) && obj.get(DataKeys.ProfessionProductionRulesFile.OUTPUT_REQUIRED_ENTITY).isJsonObject()) {
+                JsonObject ore = obj.getAsJsonObject(DataKeys.ProfessionProductionRulesFile.OUTPUT_REQUIRED_ENTITY);
                 for (String key : ore.keySet()) {
                     outputRequiredEntity.put(key, ore.get(key).getAsString());
                 }
             }
 
             Map<String, String> outputSeedItem = new HashMap<>();
-            if (obj.has("output_seed_item") && obj.get("output_seed_item").isJsonObject()) {
-                JsonObject osi = obj.getAsJsonObject("output_seed_item");
+            if (obj.has(DataKeys.ProfessionProductionRulesFile.OUTPUT_SEED_ITEM) && obj.get(DataKeys.ProfessionProductionRulesFile.OUTPUT_SEED_ITEM).isJsonObject()) {
+                JsonObject osi = obj.getAsJsonObject(DataKeys.ProfessionProductionRulesFile.OUTPUT_SEED_ITEM);
                 for (String key : osi.keySet()) {
                     outputSeedItem.put(key, osi.get(key).getAsString());
                 }

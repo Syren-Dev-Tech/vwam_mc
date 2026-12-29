@@ -16,6 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,6 +25,7 @@ import tech.syren_dev.lib.cmdit.CommandBuilders;
 import tech.syren_dev.lib.cmdit.chat.ClickAction;
 import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import tech.syren_dev.mod.vwam.village.VillageDetector;
+import tech.syren_dev.mod.vwam.village.VillageEntityRules;
 import tech.syren_dev.mod.vwam.village.VillageLocationRegistry;
 import tech.syren_dev.mod.vwam.village.VillageManager;
 import tech.syren_dev.mod.vwam.village.VillageSavedData;
@@ -45,14 +47,67 @@ import java.util.UUID;
 
 public class VwamCommand {
     private static final String SERVICE_COOLDOWN_PREFIX = "VWAM_Service_";
+    private static final String CUSTOM_PROFESSION_NBT = "CustomProfession";
+    private static final String VWAM_WORKSTATION_X_NBT = "VWAM_WorkstationX";
+    private static final String VWAM_WORKSTATION_Y_NBT = "VWAM_WorkstationY";
+    private static final String VWAM_WORKSTATION_Z_NBT = "VWAM_WorkstationZ";
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher()
-                .register(Commands.literal("vwam").requires(cs -> cs.hasPermission(2)).executes(VwamCommand::openMenu).then(Commands.literal("villages").executes(ctx -> listVillages(ctx, 1)).then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> listVillages(ctx, IntegerArgumentType.getInteger(ctx, "page")))))
-                        .then(Commands.literal("village").then(Commands.argument("village_id", StringArgumentType.word()).executes(ctx -> showVillageInfo(ctx, StringArgumentType.getString(ctx, "village_id"))).then(Commands.literal("tp").executes(VwamCommand::teleportToVillage)).then(Commands.literal("inventory").executes(ctx -> showVillageInventory(ctx, StringArgumentType.getString(ctx, "village_id"), 1)).then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> showVillageInventory(ctx, StringArgumentType.getString(ctx, "village_id"), IntegerArgumentType.getInteger(ctx, "page")))).then(Commands.literal("adjust").then(Commands.argument("item", ResourceLocationArgument.id()).then(Commands.argument("delta", IntegerArgumentType.integer(-4096, 4096)).then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(VwamCommand::adjustStockpileAndRefresh))))))))
-                        .then(Commands.literal("villager").then(Commands.argument("target", EntityArgument.entity()).executes(VwamCommand::showVillagerStats).then(Commands.literal("tp").executes(VwamCommand::teleportToVillager)).then(Commands.literal("tp_workshop").executes(VwamCommand::teleportToVillagerWorkshop)).then(Commands.literal("check_workshop").executes(VwamCommand::checkWorkshop))).then(Commands.literal("reset_cooldowns").then(Commands.argument("target", EntityArgument.entity()).executes(VwamCommand::resetVillagerCooldowns))).then(Commands.literal("validate_workshop").then(Commands.argument("target", EntityArgument.entity()).executes(VwamCommand::forceValidateWorkshop))))
-                        .then(Commands.literal("stockpile").then(Commands.literal("add").then(Commands.argument("village_id", StringArgumentType.word()).then(Commands.argument("item", ResourceLocationArgument.id()).then(Commands.argument("amount", IntegerArgumentType.integer(1)).executes(ctx -> adjustStockpile(ctx, true)))))).then(Commands.literal("remove").then(Commands.argument("village_id", StringArgumentType.word()).then(Commands.argument("item", ResourceLocationArgument.id()).then(Commands.argument("amount", IntegerArgumentType.integer(1)).executes(ctx -> adjustStockpile(ctx, false))))))).then(Commands.literal("workshop").then(Commands.literal("check").then(Commands.argument("target", EntityArgument.entity()).executes(VwamCommand::checkWorkshop))).then(Commands.literal("validate").then(Commands.argument("target", EntityArgument.entity()).executes(VwamCommand::forceValidateWorkshop)))));
+        event.getDispatcher().register(
+            Commands.literal("vwam").requires(cs -> cs.hasPermission(2)).executes(VwamCommand::openMenu)
+                .then(Commands.literal("villages")
+                    .executes(ctx -> listVillages(ctx, 1))
+                    .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                        .executes(ctx -> listVillages(ctx, IntegerArgumentType.getInteger(ctx, "page")))))
+                .then(Commands.literal("village")
+                    .then(Commands.argument("village_id", StringArgumentType.word())
+                        .executes(ctx -> showVillageInfo(ctx, StringArgumentType.getString(ctx, "village_id")))
+                        .then(Commands.literal("tp").executes(VwamCommand::teleportToVillage))
+                        .then(Commands.literal("inventory")
+                            .executes(ctx -> showVillageInventory(ctx, StringArgumentType.getString(ctx, "village_id"), 1))
+                            .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                                .executes(ctx -> showVillageInventory(ctx, StringArgumentType.getString(ctx, "village_id"), IntegerArgumentType.getInteger(ctx, "page"))))
+                            .then(Commands.literal("adjust")
+                                .then(Commands.argument("item", ResourceLocationArgument.id())
+                                    .then(Commands.argument("delta", IntegerArgumentType.integer(-4096, 4096))
+                                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                                            .executes(VwamCommand::adjustStockpileAndRefresh))))))))
+                .then(Commands.literal("villager")
+                    .then(Commands.argument("target", EntityArgument.entity())
+                        .executes(VwamCommand::showVillagerStats)
+                        .then(Commands.literal("tp").executes(VwamCommand::teleportToVillager))
+                        .then(Commands.literal("tp_workshop").executes(VwamCommand::teleportToVillagerWorkshop))
+                        .then(Commands.literal("check_workshop").executes(VwamCommand::checkWorkshop))
+                        .then(Commands.literal("level_up").executes(ctx -> adjustVillagerLevel(ctx, 1)))
+                        .then(Commands.literal("level_down").executes(ctx -> adjustVillagerLevel(ctx, -1))))
+                    .then(Commands.literal("reset_cooldowns")
+                        .then(Commands.argument("target", EntityArgument.entity()).executes(VwamCommand::resetVillagerCooldowns)))
+                    .then(Commands.literal("validate_workshop")
+                        .then(Commands.argument("target", EntityArgument.entity()).executes(VwamCommand::forceValidateWorkshop))))
+                .then(Commands.literal("merchant")
+                    .then(Commands.argument("target", EntityArgument.entity())
+                        .executes(VwamCommand::showMerchantStats)
+                        .then(Commands.literal("tp").executes(VwamCommand::teleportToMerchant))
+                        .then(Commands.literal("tp_workshop").executes(VwamCommand::teleportToMerchantWorkshop))
+                        .then(Commands.literal("check_workshop").executes(VwamCommand::checkMerchantWorkshop))))
+                .then(Commands.literal("stockpile")
+                    .then(Commands.literal("add")
+                        .then(Commands.argument("village_id", StringArgumentType.word())
+                            .then(Commands.argument("item", ResourceLocationArgument.id())
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                    .executes(ctx -> adjustStockpile(ctx, true))))))
+                    .then(Commands.literal("remove")
+                        .then(Commands.argument("village_id", StringArgumentType.word())
+                            .then(Commands.argument("item", ResourceLocationArgument.id())
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(1))
+                                    .executes(ctx -> adjustStockpile(ctx, false)))))))
+                .then(Commands.literal("workshop")
+                    .then(Commands.literal("check")
+                        .then(Commands.argument("target", EntityArgument.entity()).executes(VwamCommand::checkWorkshop)))
+                    .then(Commands.literal("validate")
+                        .then(Commands.argument("target", EntityArgument.entity()).executes(VwamCommand::forceValidateWorkshop))))
+        );
     }
 
     private static int openMenu(CommandContext<CommandSourceStack> ctx) {
@@ -259,6 +314,26 @@ public class VwamCommand {
         return 1;
     }
 
+    private static int adjustVillagerLevel(CommandContext<CommandSourceStack> ctx, int delta) {
+        Villager villager = getVillagerFromArg(ctx, "target");
+        if (villager == null) {
+            return 0;
+        }
+
+        var data = villager.getVillagerData();
+        int oldLevel = data.getLevel();
+        int configuredMaxLevel = RegistryHandler.getVillagerExperienceConfig().getMaxLevel();
+        int newLevel = Math.max(1, Math.min(configuredMaxLevel, oldLevel + delta));
+        if (newLevel == oldLevel) {
+            ctx.getSource().sendFailure(Component.literal("Villager already at level " + oldLevel));
+            return 0;
+        }
+
+        villager.setVillagerData(data.setLevel(newLevel));
+        ctx.getSource().sendSuccess(() -> Component.literal("Set villager level: " + oldLevel + " -> " + newLevel), false);
+        return 1;
+    }
+
     private static int showVillagerStats(CommandContext<CommandSourceStack> ctx) {
         Villager villager = getVillagerFromArg(ctx, "target");
         if (villager == null) {
@@ -276,7 +351,7 @@ public class VwamCommand {
         String villagerName = villager.hasCustomName() && villager.getCustomName() != null ? villager.getCustomName().getString() : ("Villager #" + villager.getId());
 
         var out = CommandBuilders.text().border('-', 42, 0x666666).line(Component.literal(villagerName + " Stats").withStyle(style -> style.withColor(0x55FFFF))).line("UUID: " + villager.getUUID()).line("Position: " + villager.blockPosition().toShortString()).line("Profession: " + villager.getVillagerData().getProfession()).line("Villager Level: " + villager.getVillagerData().getLevel()).line("Village: " + (villageId == null ? "(none)" : villageName + " [" + villageId + "]")).line("Routine: " + routine.getStatusString()).line("XP: " + xp.getStatusString()).line("Workshop can work: " + workshopState.canWorkToday()).line("Service cooldown tags: " + cooldownEntries)
-                .actionRow("", ClickAction.runCommand("[TP]", "/vwam villager " + villager.getUUID() + " tp").withColor(0x77CCFF), ClickAction.runCommand("[TP Workshop]", "/vwam villager " + villager.getUUID() + " tp_workshop").withColor(0x66AAFF), ClickAction.runCommand("[Check Workshop]", "/vwam villager " + villager.getUUID() + " check_workshop").withColor(0xAAAAFF), ClickAction.runCommand("[Reset Cooldowns]", "/vwam villager reset_cooldowns " + villager.getUUID()).withColor(0xFF5555)).border('-', 42, 0x666666);
+                .actionRow("", ClickAction.runCommand("[TP]", "/vwam villager " + villager.getUUID() + " tp").withColor(0x77CCFF), ClickAction.runCommand("[TP Workshop]", "/vwam villager " + villager.getUUID() + " tp_workshop").withColor(0x66AAFF), ClickAction.runCommand("[Check Workshop]", "/vwam villager " + villager.getUUID() + " check_workshop").withColor(0xAAAAFF), ClickAction.runCommand("[Lv-]", "/vwam villager " + villager.getUUID() + " level_down").withColor(0xFFAA55), ClickAction.runCommand("[Lv+]", "/vwam villager " + villager.getUUID() + " level_up").withColor(0xAAFF55), ClickAction.runCommand("[Reset Cooldowns]", "/vwam villager reset_cooldowns " + villager.getUUID()).withColor(0xFF5555)).border('-', 42, 0x666666);
 
         WorkshopValidationResult lastValidation = workshopState.getLastValidation();
         if (lastValidation != null) {
@@ -286,6 +361,123 @@ public class VwamCommand {
 
         ctx.getSource().sendSuccess(out::build, false);
         return 1;
+    }
+
+    private static int showMerchantStats(CommandContext<CommandSourceStack> ctx) {
+        LivingEntity merchant = getMerchantFromArg(ctx, "target");
+        if (merchant == null) {
+            return 0;
+        }
+
+        String villageId = VillageDetector.getRegistry().getVillageId(merchant);
+        String villageName = VillageDetector.getRegistry().getVillageName(merchant);
+        ResourceLocation professionId = resolveMerchantProfessionId(merchant);
+        BlockPos ws = getAssignedWorkstation(merchant);
+        String name = merchant.hasCustomName() && merchant.getCustomName() != null ? merchant.getCustomName().getString() : (merchant.getType() + " #" + merchant.getId());
+        int currentLevel = merchant instanceof net.minecraft.world.entity.npc.VillagerDataHolder holder ? holder.getVillagerData().getLevel() : 1;
+
+        var out = CommandBuilders.text()
+            .border('-', 42, 0x666666)
+            .line(Component.literal(name + " Stats").withStyle(style -> style.withColor(0x55FFFF)))
+            .line("UUID: " + merchant.getUUID())
+            .line("Position: " + merchant.blockPosition().toShortString())
+            .line("Type: " + merchant.getType())
+            .line("Profession ID: " + (professionId == null ? "(none)" : professionId.toString()))
+            .line("Current Level: " + currentLevel)
+            .line("Experience: n/a (merchant entity)")
+            .line("Village: " + (villageId == null ? "(none)" : villageName + " [" + villageId + "]"))
+            .line("Workstation: " + (ws == null ? "(unassigned)" : ws.toShortString()))
+            .actionRow("",
+                ClickAction.runCommand("[TP]", "/vwam merchant " + merchant.getUUID() + " tp").withColor(0x77CCFF),
+                ClickAction.runCommand("[TP WS]", "/vwam merchant " + merchant.getUUID() + " tp_workshop").withColor(0x66AAFF),
+                ClickAction.runCommand("[Check WS]", "/vwam merchant " + merchant.getUUID() + " check_workshop").withColor(0xAAAAFF))
+            .border('-', 42, 0x666666);
+
+        ctx.getSource().sendSuccess(out::build, false);
+        return 1;
+    }
+
+    private static int teleportToMerchant(CommandContext<CommandSourceStack> ctx) {
+        LivingEntity merchant = getMerchantFromArg(ctx, "target");
+        if (merchant == null) {
+            return 0;
+        }
+        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
+            ctx.getSource().sendFailure(Component.literal("This command requires a player source."));
+            return 0;
+        }
+        if (!(merchant.level() instanceof ServerLevel level)) {
+            ctx.getSource().sendFailure(Component.literal("Merchant is not in a server level."));
+            return 0;
+        }
+        player.teleportTo(level, merchant.getX(), merchant.getY() + 0.5D, merchant.getZ(), player.getYRot(), player.getXRot());
+        return 1;
+    }
+
+    private static int teleportToMerchantWorkshop(CommandContext<CommandSourceStack> ctx) {
+        LivingEntity merchant = getMerchantFromArg(ctx, "target");
+        if (merchant == null) {
+            return 0;
+        }
+        if (!(ctx.getSource().getEntity() instanceof ServerPlayer player)) {
+            ctx.getSource().sendFailure(Component.literal("This command requires a player source."));
+            return 0;
+        }
+        if (!(merchant.level() instanceof ServerLevel level)) {
+            ctx.getSource().sendFailure(Component.literal("Merchant is not in a server level."));
+            return 0;
+        }
+
+        BlockPos ws = getAssignedWorkstation(merchant);
+        if (ws == null) {
+            ctx.getSource().sendFailure(Component.literal("No workstation assigned for this merchant yet."));
+            return 0;
+        }
+
+        player.teleportTo(level, ws.getX() + 0.5D, ws.getY() + 1.0D, ws.getZ() + 0.5D, player.getYRot(), player.getXRot());
+        return 1;
+    }
+
+    private static int checkMerchantWorkshop(CommandContext<CommandSourceStack> ctx) {
+        LivingEntity merchant = getMerchantFromArg(ctx, "target");
+        if (merchant == null) {
+            return 0;
+        }
+
+        ResourceLocation professionId = resolveMerchantProfessionId(merchant);
+        if (professionId == null) {
+            ctx.getSource().sendFailure(Component.literal("Merchant has no configured profession ID."));
+            return 0;
+        }
+        var profession = RegistryHandler.getInstance().getProfession(professionId).orElse(null);
+        if (profession == null) {
+            ctx.getSource().sendFailure(Component.literal("Unknown profession: " + professionId));
+            return 0;
+        }
+
+        var workstationBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(profession.getWorkstationBlock());
+        if (workstationBlock == net.minecraft.world.level.block.Blocks.AIR) {
+            ctx.getSource().sendFailure(Component.literal("Invalid workstation block: " + profession.getWorkstationBlock()));
+            return 0;
+        }
+
+        BlockPos ws = getAssignedWorkstation(merchant);
+        if (ws == null || merchant.level().getBlockState(ws).getBlock() != workstationBlock) {
+            ws = findNearestWorkstation(merchant, workstationBlock, 32);
+            if (ws != null) {
+                setAssignedWorkstation(merchant, ws);
+            }
+        }
+
+        if (ws == null) {
+            ctx.getSource().sendFailure(Component.literal("No nearby workstation found for block " + profession.getWorkstationBlock()));
+            return 0;
+        }
+
+        WorkshopValidationResult result = tech.syren_dev.mod.vwam.workshop.WorkshopValidator.validateWorkshop(merchant.level(), ws, workstationBlock);
+        String message = "Merchant WS at " + ws.toShortString() + " valid=" + result.isValid() + (result.isValid() ? "" : " reasons=" + result.getFailureReasons());
+        ctx.getSource().sendSuccess(() -> Component.literal(message), false);
+        return result.isValid() ? 1 : 0;
     }
 
     private static int adjustStockpile(CommandContext<CommandSourceStack> ctx, boolean add) {
@@ -405,6 +597,90 @@ public class VwamCommand {
         return villager;
     }
 
+    private static ResourceLocation resolveMerchantProfessionId(LivingEntity merchant) {
+        String fromNbt = merchant.getPersistentData().getString(CUSTOM_PROFESSION_NBT);
+        if (fromNbt != null && !fromNbt.isBlank()) {
+            try {
+                return ResourceLocation.parse(fromNbt);
+            } catch (Exception ignored) {
+            }
+        }
+
+        String entityId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(merchant.getType()).toString();
+        var profile = RegistryHandler.getInstance().getMerchantIntegrationConfig().get(entityId);
+        if (profile != null && profile.professionId() != null && !profile.professionId().isBlank()) {
+            try {
+                ResourceLocation resolved = ResourceLocation.parse(profile.professionId());
+                merchant.getPersistentData().putString(CUSTOM_PROFESSION_NBT, resolved.toString());
+                return resolved;
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static LivingEntity getMerchantFromArg(CommandContext<CommandSourceStack> ctx, String argName) {
+        final Entity entity;
+        try {
+            entity = EntityArgument.getEntity(ctx, argName);
+        } catch (CommandSyntaxException e) {
+            ctx.getSource().sendFailure(Component.literal("Could not resolve merchant target."));
+            return null;
+        }
+
+        if (!(entity instanceof LivingEntity living)) {
+            ctx.getSource().sendFailure(Component.literal("Target must be a living entity."));
+            return null;
+        }
+
+        if (!VillageEntityRules.isVillageVillager(living)) {
+            ctx.getSource().sendFailure(Component.literal("Target is not configured as a village merchant entity."));
+            return null;
+        }
+
+        return living;
+    }
+
+    private static BlockPos getAssignedWorkstation(LivingEntity merchant) {
+        var tag = merchant.getPersistentData();
+        if (!tag.contains(VWAM_WORKSTATION_X_NBT, net.minecraft.nbt.Tag.TAG_INT)
+                || !tag.contains(VWAM_WORKSTATION_Y_NBT, net.minecraft.nbt.Tag.TAG_INT)
+                || !tag.contains(VWAM_WORKSTATION_Z_NBT, net.minecraft.nbt.Tag.TAG_INT)) {
+            return null;
+        }
+        return new BlockPos(tag.getInt(VWAM_WORKSTATION_X_NBT), tag.getInt(VWAM_WORKSTATION_Y_NBT), tag.getInt(VWAM_WORKSTATION_Z_NBT));
+    }
+
+    private static void setAssignedWorkstation(LivingEntity merchant, BlockPos pos) {
+        var tag = merchant.getPersistentData();
+        tag.putInt(VWAM_WORKSTATION_X_NBT, pos.getX());
+        tag.putInt(VWAM_WORKSTATION_Y_NBT, pos.getY());
+        tag.putInt(VWAM_WORKSTATION_Z_NBT, pos.getZ());
+    }
+
+    private static BlockPos findNearestWorkstation(LivingEntity merchant, net.minecraft.world.level.block.Block workstationType, int searchRadius) {
+        BlockPos center = merchant.blockPosition();
+        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
+        int bestDist = Integer.MAX_VALUE;
+        BlockPos bestPos = null;
+
+        for (int dx = -searchRadius; dx <= searchRadius; dx++) {
+            for (int dy = -4; dy <= 4; dy++) {
+                for (int dz = -searchRadius; dz <= searchRadius; dz++) {
+                    mutable.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                    if (merchant.level().getBlockState(mutable).getBlock() == workstationType) {
+                        int dist = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            bestPos = mutable.immutable();
+                        }
+                    }
+                }
+            }
+        }
+        return bestPos;
+    }
+
     private static int countServiceCooldownEntries(Villager villager) {
         int count = 0;
         for (String key : villager.getPersistentData().getAllKeys()) {
@@ -415,7 +691,7 @@ public class VwamCommand {
         return count;
     }
 
-    private record MemberView(UUID uuid, Villager villager) {
+    private record MemberView(UUID uuid, LivingEntity entity) {
     }
 
     private static List<MemberView> getVillageMembers(MinecraftServer server, ServerLevel overworld, String villageId) {
@@ -423,9 +699,9 @@ public class VwamCommand {
         VillageSavedData savedData = VillageSavedData.get(overworld);
         VillageSavedData.StoredVillage stored = savedData.getStoredVillage(villageId);
 
-        Map<UUID, Villager> loadedByUuid = new java.util.HashMap<>();
-        for (Villager v : getVillagersForVillage(server, villageId)) {
-            loadedByUuid.put(v.getUUID(), v);
+        Map<UUID, LivingEntity> loadedByUuid = new java.util.HashMap<>();
+        for (LivingEntity entity : getVillageEntitiesForVillage(server, villageId)) {
+            loadedByUuid.put(entity.getUUID(), entity);
         }
 
         if (stored != null) {
@@ -433,21 +709,38 @@ public class VwamCommand {
                 members.add(new MemberView(uuid, loadedByUuid.get(uuid)));
             }
         } else {
-            for (Villager v : loadedByUuid.values()) {
-                members.add(new MemberView(v.getUUID(), v));
+            for (LivingEntity entity : loadedByUuid.values()) {
+                members.add(new MemberView(entity.getUUID(), entity));
             }
         }
 
-        members.sort(Comparator.comparing(m -> m.villager != null ? (m.villager.hasCustomName() && m.villager.getCustomName() != null ? m.villager.getCustomName().getString() : "Villager") : m.uuid.toString()));
+        members.sort(Comparator.comparing(m -> m.entity != null
+                ? (m.entity.hasCustomName() && m.entity.getCustomName() != null ? m.entity.getCustomName().getString() : m.entity.getType().toString())
+                : m.uuid.toString()));
         return members;
     }
 
     private static Component buildVillageMemberLine(MemberView member) {
-        if (member.villager == null) {
+        if (member.entity == null) {
             return Component.literal("- [unloaded] " + member.uuid);
         }
 
-        Villager v = member.villager;
+        if (!(member.entity instanceof Villager v)) {
+            LivingEntity e = member.entity;
+            String name = e.hasCustomName() && e.getCustomName() != null
+                    ? e.getCustomName().getString()
+                    : (e.getType() + " #" + e.getId());
+            MutableComponent line = Component.literal("* ");
+            line.append(ClickAction.runCommand(name, "/vwam merchant " + e.getUUID()).withColor(0xAAFFAA).withHover("View merchant stats").toComponent());
+            line.append(Component.literal(" "));
+            line.append(ClickAction.runCommand("[TP]", "/vwam merchant " + e.getUUID() + " tp").withColor(0x77CCFF).toComponent());
+            line.append(Component.literal(" "));
+            line.append(ClickAction.runCommand("[TP WS]", "/vwam merchant " + e.getUUID() + " tp_workshop").withColor(0x66AAFF).toComponent());
+            line.append(Component.literal(" "));
+            line.append(ClickAction.runCommand("[Check WS]", "/vwam merchant " + e.getUUID() + " check_workshop").withColor(0xAAAAFF).toComponent());
+            return line;
+        }
+
         String name = v.hasCustomName() && v.getCustomName() != null ? v.getCustomName().getString() : ("Villager #" + v.getId());
         String marker = workshopMarker(v);
 
@@ -467,6 +760,10 @@ public class VwamCommand {
         } else {
             line.append(ClickAction.runCommand("[Check WS]", "/vwam villager " + v.getUUID() + " check_workshop").withColor(0xAAAAFF).toComponent());
         }
+        line.append(Component.literal(" "));
+        line.append(ClickAction.runCommand("[Lv-]", "/vwam villager " + v.getUUID() + " level_down").withColor(0xFFAA55).toComponent());
+        line.append(Component.literal(" "));
+        line.append(ClickAction.runCommand("[Lv+]", "/vwam villager " + v.getUUID() + " level_up").withColor(0xAAFF55).toComponent());
         return line;
     }
 
@@ -509,5 +806,24 @@ public class VwamCommand {
         }
 
         return villagers;
+    }
+
+    private static List<LivingEntity> getVillageEntitiesForVillage(MinecraftServer server, String villageId) {
+        List<LivingEntity> entities = new ArrayList<>();
+        AABB worldBounds = new AABB(-30000000, -64, -30000000, 30000000, 320, 30000000);
+
+        for (var level : server.getAllLevels()) {
+            for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, worldBounds)) {
+                if (!VillageEntityRules.isVillageVillager(entity)) {
+                    continue;
+                }
+                String assignedVillage = VillageDetector.getRegistry().getVillageId(entity);
+                if (villageId.equals(assignedVillage)) {
+                    entities.add(entity);
+                }
+            }
+        }
+
+        return entities;
     }
 }

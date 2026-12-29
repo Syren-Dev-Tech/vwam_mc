@@ -2,26 +2,19 @@ package tech.syren_dev.mod.vwam.village;
 
 import net.minecraft.resources.ResourceLocation;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonArray;
 
 import java.util.*;
 
 /**
- * Represents stock limit configuration for a village.
- * Tracks maximum amounts for items in the village stockpile.
+ * Represents stock limit configuration for a village. Tracks maximum amounts for items in the village stockpile.
  */
 public class StockLimitConfig {
     private final ResourceLocation villageId;
-    private final int defaultMaxStock;              // Default max for all items
+    private final int defaultMaxStock; // Default max for all items
     private final Map<String, Integer> itemLimits; // Per-item overrides
-    private final boolean autoRestockOnLowStock;   // Whether to produce items when stock is low
+    private final boolean autoRestockOnLowStock; // Whether to produce items when stock is low
 
-    public StockLimitConfig(
-            ResourceLocation villageId,
-            int defaultMaxStock,
-            Map<String, Integer> itemLimits,
-            boolean autoRestockOnLowStock
-    ) {
+    public StockLimitConfig(ResourceLocation villageId, int defaultMaxStock, Map<String, Integer> itemLimits, boolean autoRestockOnLowStock) {
         this.villageId = villageId;
         this.defaultMaxStock = defaultMaxStock;
         this.itemLimits = new HashMap<>(itemLimits);
@@ -29,17 +22,11 @@ public class StockLimitConfig {
     }
 
     public static StockLimitConfig fromJson(ResourceLocation villageId, JsonObject json) {
-        int defaultMax = json.has("default_max_stock")
-                ? json.get("default_max_stock").getAsInt()
-                : 64;
+        int defaultMax = json.has("default_max_stock") ? json.get("default_max_stock").getAsInt() : 64;
 
-        boolean autoRestock = json.has("auto_restock_on_low")
-                ? json.get("auto_restock_on_low").getAsBoolean()
-                : true;
+        boolean autoRestock = !json.has("auto_restock_on_low") || json.get("auto_restock_on_low").getAsBoolean();
 
-        Map<String, Integer> itemLimits = parseItemLimits(
-                json.has("item_stock_limits") ? json.getAsJsonObject("item_stock_limits") : null
-        );
+        Map<String, Integer> itemLimits = parseItemLimits(json.has("item_stock_limits") ? json.getAsJsonObject("item_stock_limits") : null);
 
         return new StockLimitConfig(villageId, defaultMax, itemLimits, autoRestock);
     }
@@ -61,6 +48,7 @@ public class StockLimitConfig {
 
     /**
      * Get the maximum stock amount for a specific item
+     *
      * @param itemId The item ResourceLocation
      * @return Maximum stock for that item
      */
@@ -70,6 +58,7 @@ public class StockLimitConfig {
 
     /**
      * Check if an item is below its maximum stock
+     *
      * @param itemId The item to check
      * @param currentStock Current amount in stockpile
      * @return True if below max, false if at or above max
@@ -81,6 +70,7 @@ public class StockLimitConfig {
 
     /**
      * Check if an item is critically low (below 25% of max)
+     *
      * @param itemId The item to check
      * @param currentStock Current amount in stockpile
      * @return True if below 25% of max stock
@@ -92,6 +82,7 @@ public class StockLimitConfig {
 
     /**
      * Check if an item is low (below 50% of max)
+     *
      * @param itemId The item to check
      * @param currentStock Current amount in stockpile
      * @return True if below 50% of max stock
@@ -102,13 +93,25 @@ public class StockLimitConfig {
     }
 
     // Getters
-    public ResourceLocation getVillageId() { return villageId; }
-    public int getDefaultMaxStock() { return defaultMaxStock; }
-    public boolean isAutoRestockEnabled() { return autoRestockOnLowStock; }
-    public Map<String, Integer> getItemLimits() { return new HashMap<>(itemLimits); }
+    public ResourceLocation getVillageId() {
+        return villageId;
+    }
+
+    public int getDefaultMaxStock() {
+        return defaultMaxStock;
+    }
+
+    public boolean isAutoRestockEnabled() {
+        return autoRestockOnLowStock;
+    }
+
+    public Map<String, Integer> getItemLimits() {
+        return new HashMap<>(itemLimits);
+    }
 
     /**
      * Override the max stock for a specific item
+     *
      * @param itemId The item
      * @param maxStock The new maximum
      */

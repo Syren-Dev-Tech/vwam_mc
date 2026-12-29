@@ -1,0 +1,127 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/items.schema.json",
+    "title": "VWAM Items Registry",
+    "type": "object",
+    "required": [
+        "items"
+    ],
+    "properties": {
+        "_comment": {
+            "type": "string"
+        },
+        "items": {
+            "type": "object",
+            "patternProperties": {
+                "^[a-z0-9_.-]+:[a-z0-9_./-]+$": {
+                    "oneOf": [
+                        {
+                            "$ref": "#/$defs/itemDefinition"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/variantDefinition"
+                            },
+                            "minItems": 1
+                        }
+                    ]
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": true,
+    "$defs": {
+        "itemDefinition": {
+            "type": "object",
+            "properties": {
+                "value": {
+                    "type": "number"
+                },
+                "experience": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "variants": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/variantDefinition"
+                    },
+                    "minItems": 1
+                }
+            },
+            "additionalProperties": true
+        },
+        "variantDefinition": {
+            "type": "object",
+            "properties": {
+                "value": {
+                    "type": "number"
+                },
+                "experience": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "priority": {
+                    "type": "integer"
+                },
+                "match": {
+                    "$ref": "#/$defs/itemMatch"
+                },
+                "functions": {
+                    "type": "array"
+                }
+            },
+            "required": [
+                "value"
+            ],
+            "additionalProperties": true
+        },
+        "itemMatch": {
+            "type": "object",
+            "properties": {
+                "enchanted": {
+                    "type": "boolean"
+                },
+                "enchantments": {
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ]
+                },
+                "customName": {
+                    "oneOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "lore": {
+                    "oneOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    ]
+                }
+            },
+            "additionalProperties": true
+        }
+    }
+}

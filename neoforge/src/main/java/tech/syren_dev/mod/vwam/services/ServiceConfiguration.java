@@ -1,6 +1,8 @@
 package tech.syren_dev.mod.vwam.services;
 
 import com.google.gson.JsonObject;
+import tech.syren_dev.mod.vwam.data.DataKeys;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,18 +40,18 @@ public class ServiceConfiguration {
      * Parse a service configuration from JSON
      */
     public static ServiceConfiguration fromJson(JsonObject json) {
-        String serviceType = json.get("type").getAsString();
-        int basePrice = json.has("price") ? json.get("price").getAsInt() : 1;
-        double minReputation = json.has("min_reputation") ? json.get("min_reputation").getAsDouble() : 0.0;
-        int cooldownHours = json.has("cooldown_hours") ? json.get("cooldown_hours").getAsInt() : 0;
-        int minLevel = json.has("min_level") ? json.get("min_level").getAsInt() : 1;
-        int maxLevel = json.has("max_level") ? json.get("max_level").getAsInt() : 5;
+        String serviceType = json.get(DataKeys.Service.TYPE).getAsString();
+        int basePrice = json.has(DataKeys.Service.PRICE) ? json.get(DataKeys.Service.PRICE).getAsInt() : 1;
+        double minReputation = json.has(DataKeys.Service.MIN_REPUTATION) ? json.get(DataKeys.Service.MIN_REPUTATION).getAsDouble() : 0.0;
+        int cooldownHours = json.has(DataKeys.Service.COOLDOWN_HOURS) ? json.get(DataKeys.Service.COOLDOWN_HOURS).getAsInt() : 0;
+        int minLevel = json.has(DataKeys.Service.MIN_LEVEL) ? json.get(DataKeys.Service.MIN_LEVEL).getAsInt() : 1;
+        int maxLevel = json.has(DataKeys.Service.MAX_LEVEL) ? json.get(DataKeys.Service.MAX_LEVEL).getAsInt() : 5;
         
         ServiceConfiguration config = new ServiceConfiguration(serviceType, basePrice, minReputation, cooldownHours, minLevel, maxLevel);
         
         // Load custom parameters
-        if (json.has("params")) {
-            JsonObject params = json.getAsJsonObject("params");
+        if (json.has(DataKeys.Service.PARAMS)) {
+            JsonObject params = json.getAsJsonObject(DataKeys.Service.PARAMS);
             for (String key : params.keySet()) {
                 if (params.get(key).isJsonPrimitive()) {
                     var primitive = params.get(key).getAsJsonPrimitive();

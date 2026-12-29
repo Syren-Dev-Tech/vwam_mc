@@ -15,8 +15,9 @@
             </part>
 
             <!-- Main Item Display (Center) -->
-            <part id="item_display" display="flex" flex="column" align-items="center">
+            <part id="item_display" display="flex" flex="column" align-items="center" gap="1">
                 <item id="item_icon" scale="2" item="{{trade_output}}" stackSize="{{item_count_per_emerald}}"></item>
+                <text id="item_label" style="color:#FFFFFF;fontSize:7;textAlign:center">{{trade_label}}</text>
             </part>
 
             <!-- Stockpile Count (Right side) -->

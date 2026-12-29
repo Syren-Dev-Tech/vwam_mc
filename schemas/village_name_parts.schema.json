@@ -1,0 +1,59 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/village_name_parts.schema.json",
+    "title": "VWAM Village Name Parts",
+    "type": "object",
+    "properties": {
+        "default": {
+            "$ref": "#/$defs/nameParts"
+        },
+        "biome_parts": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "$ref": "#/$defs/nameParts"
+                }
+            },
+            "additionalProperties": false
+        },
+        "feature_parts": {
+            "type": "object",
+            "patternProperties": {
+                ".+": {
+                    "$ref": "#/$defs/nameParts"
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false,
+    "$defs": {
+        "nameParts": {
+            "type": "object",
+            "properties": {
+                "prefixes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "minItems": 1
+                },
+                "cores": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "minItems": 1
+                },
+                "suffixes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "minItems": 1
+                }
+            },
+            "additionalProperties": false
+        }
+    }
+}

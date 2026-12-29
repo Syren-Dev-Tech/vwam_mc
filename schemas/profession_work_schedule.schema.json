@@ -1,0 +1,71 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/profession_work_schedule.schema.json",
+    "title": "VWAM Profession Work Schedule",
+    "type": "object",
+    "properties": {
+        "default_actions": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/action"
+            }
+        },
+        "professions": {
+            "type": "object",
+            "patternProperties": {
+                "^[a-z0-9_.-]+:[a-z0-9_./-]+$": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/action"
+                    }
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false,
+    "$defs": {
+        "action": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "item": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                },
+                "amount": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "interval_ticks": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "min_level": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "max_level": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "work_window_start": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24000
+                },
+                "work_window_end": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 24000
+                }
+            },
+            "additionalProperties": false
+        }
+    }
+}

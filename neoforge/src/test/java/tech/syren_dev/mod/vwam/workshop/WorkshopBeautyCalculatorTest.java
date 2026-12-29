@@ -8,27 +8,13 @@ import static org.junit.Assert.*;
 /**
  * Unit tests for WorkshopBeautyCalculator.
  *
- * Tests beauty score calculation based on decorative blocks.
- * Beauty tiers and their trade multipliers:
- * - Modest: score < 1.0 → 1.0x multiplier (no discount)
- * - Elegant: score < 1.5 → 1.1x multiplier (10% increase)
- * - Striking: score < 2.0 → 1.2x multiplier (20% increase)
- * - Magnificent: score < 2.5 → 1.3x multiplier (30% increase)
- * - Sublime: score < 3.0 → 1.4x multiplier (40% increase)
- * - Transcendent: score ≥ 3.0 → 1.5x multiplier (50% increase)
+ * Tests beauty score calculation based on decorative blocks. Beauty tiers and their trade multipliers: - Modest: score < 1.0 → 1.0x multiplier (no discount) - Elegant: score < 1.5 → 1.1x multiplier (10% increase) - Striking: score < 2.0 → 1.2x multiplier (20% increase) - Magnificent: score < 2.5 → 1.3x multiplier (30% increase) - Sublime: score < 3.0 → 1.4x multiplier (40% increase) - Transcendent: score ≥ 3.0 → 1.5x multiplier (50% increase)
  *
- * Decorative block scores:
- * - Potted plants: 0.3 each
- * - Paintings: 0.2 each
- * - Carpets: 0.05 each
- * - Colored glass/panes: 0.08 each
- * - Hanging signs: 0.2 each
- * - Lanterns: 0.2 each
+ * Decorative block scores: - Potted plants: 0.3 each - Paintings: 0.2 each - Carpets: 0.05 each - Colored glass/panes: 0.08 each - Hanging signs: 0.2 each - Lanterns: 0.2 each
  */
 public class WorkshopBeautyCalculatorTest {
 
-    private static final net.minecraft.core.BlockPos workstationPos = 
-        new net.minecraft.core.BlockPos(0, 64, 0);
+    private static final net.minecraft.core.BlockPos workstationPos = new net.minecraft.core.BlockPos(0, 64, 0);
 
     @Before
     public void setUp() {
@@ -41,8 +27,7 @@ public class WorkshopBeautyCalculatorTest {
     // ════════════════════════════════════════════════════════════════════════════
 
     /**
-     * Test MODEST tier: Beauty score < 1.0
-     * Trade multiplier: 1.0x (no discount/penalty)
+     * Test MODEST tier: Beauty score < 1.0 Trade multiplier: 1.0x (no discount/penalty)
      */
     @Test
     public void testModestBeautyTier() {
@@ -50,18 +35,14 @@ public class WorkshopBeautyCalculatorTest {
         // Expected: MODEST (< 1.0)
         float beautyScore = 0.6f;
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Score 0.6 should be MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
-        assertEquals("MODEST multiplier should be 1.0x", 
-            1.0f, beauty.getTradeMultiplier(), 0.001f);
+        assertEquals("Score 0.6 should be MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
+        assertEquals("MODEST multiplier should be 1.0x", 1.0f, beauty.getTradeMultiplier(), 0.001f);
     }
 
     /**
-     * Test ELEGANT tier: Beauty score < 1.5
-     * Trade multiplier: 1.1x (10% discount)
+     * Test ELEGANT tier: Beauty score < 1.5 Trade multiplier: 1.1x (10% discount)
      */
     @Test
     public void testElegantBeautyTier() {
@@ -70,18 +51,14 @@ public class WorkshopBeautyCalculatorTest {
         // Or: Mix to get between 1.0 and 1.5
         float beautyScore = 1.2f;
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Score 1.2 should be ELEGANT", 
-            WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty);
-        assertEquals("ELEGANT multiplier should be 1.1x", 
-            1.1f, beauty.getTradeMultiplier(), 0.001f);
+        assertEquals("Score 1.2 should be ELEGANT", WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty);
+        assertEquals("ELEGANT multiplier should be 1.1x", 1.1f, beauty.getTradeMultiplier(), 0.001f);
     }
 
     /**
-     * Test STRIKING tier: Beauty score < 2.0
-     * Trade multiplier: 1.2x (20% discount)
+     * Test STRIKING tier: Beauty score < 2.0 Trade multiplier: 1.2x (20% discount)
      */
     @Test
     public void testStrikingBeautyTier() {
@@ -89,18 +66,14 @@ public class WorkshopBeautyCalculatorTest {
         // = 0.3 + 0.6 + 0.2 = 1.1, or other combinations
         float beautyScore = 1.7f;
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Score 1.7 should be STRIKING", 
-            WorkshopValidationResult.WorkshopBeauty.STRIKING, beauty);
-        assertEquals("STRIKING multiplier should be 1.2x", 
-            1.2f, beauty.getTradeMultiplier(), 0.001f);
+        assertEquals("Score 1.7 should be STRIKING", WorkshopValidationResult.WorkshopBeauty.STRIKING, beauty);
+        assertEquals("STRIKING multiplier should be 1.2x", 1.2f, beauty.getTradeMultiplier(), 0.001f);
     }
 
     /**
-     * Test MAGNIFICENT tier: Beauty score < 2.5
-     * Trade multiplier: 1.3x (30% discount)
+     * Test MAGNIFICENT tier: Beauty score < 2.5 Trade multiplier: 1.3x (30% discount)
      */
     @Test
     public void testMagnificentBeautyTier() {
@@ -108,49 +81,38 @@ public class WorkshopBeautyCalculatorTest {
         // = 1.0 + 0.3 + 0.2 = 1.5, or other combinations
         float beautyScore = 2.2f;
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Score 2.2 should be MAGNIFICENT", 
-            WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT, beauty);
-        assertEquals("MAGNIFICENT multiplier should be 1.3x", 
-            1.3f, beauty.getTradeMultiplier(), 0.001f);
+        assertEquals("Score 2.2 should be MAGNIFICENT", WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT, beauty);
+        assertEquals("MAGNIFICENT multiplier should be 1.3x", 1.3f, beauty.getTradeMultiplier(), 0.001f);
     }
 
     /**
-     * Test SUBLIME tier: Beauty score < 3.0
-     * Trade multiplier: 1.4x (40% discount)
+     * Test SUBLIME tier: Beauty score < 3.0 Trade multiplier: 1.4x (40% discount)
      */
     @Test
     public void testSublimeBeautyTier() {
         // Score calculation: Multiple decorative blocks to reach 2.5-2.9
         float beautyScore = 2.7f;
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Score 2.7 should be SUBLIME", 
-            WorkshopValidationResult.WorkshopBeauty.SUBLIME, beauty);
-        assertEquals("SUBLIME multiplier should be 1.4x", 
-            1.4f, beauty.getTradeMultiplier(), 0.001f);
+        assertEquals("Score 2.7 should be SUBLIME", WorkshopValidationResult.WorkshopBeauty.SUBLIME, beauty);
+        assertEquals("SUBLIME multiplier should be 1.4x", 1.4f, beauty.getTradeMultiplier(), 0.001f);
     }
 
     /**
-     * Test TRANSCENDENT tier: Beauty score ≥ 3.0
-     * Trade multiplier: 1.5x (50% discount - maximum)
+     * Test TRANSCENDENT tier: Beauty score ≥ 3.0 Trade multiplier: 1.5x (50% discount - maximum)
      */
     @Test
     public void testTranscendentBeautyTier() {
         // Score calculation: 15 lanterns = 3.0
         float beautyScore = 3.0f;
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Score 3.0 should be TRANSCENDENT", 
-            WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
-        assertEquals("TRANSCENDENT multiplier should be 1.5x", 
-            1.5f, beauty.getTradeMultiplier(), 0.001f);
+        assertEquals("Score 3.0 should be TRANSCENDENT", WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
+        assertEquals("TRANSCENDENT multiplier should be 1.5x", 1.5f, beauty.getTradeMultiplier(), 0.001f);
     }
 
     // ════════════════════════════════════════════════════════════════════════════
@@ -163,11 +125,9 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testBoundaryBelow1_0() {
         float beautyScore = 0.99f;
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
-        
-        assertEquals("Score 0.99 should be MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+
+        assertEquals("Score 0.99 should be MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
     }
 
     /**
@@ -176,11 +136,9 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testBoundaryExactly1_0() {
         float beautyScore = 1.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
-        
-        assertEquals("Score 1.0 should be ELEGANT (boundary: < 1.5)", 
-            WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+
+        assertEquals("Score 1.0 should be ELEGANT (boundary: < 1.5)", WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty);
     }
 
     /**
@@ -189,11 +147,9 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testBoundaryExactly1_5() {
         float beautyScore = 1.5f;
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
-        
-        assertEquals("Score 1.5 should be STRIKING (boundary: < 2.0)", 
-            WorkshopValidationResult.WorkshopBeauty.STRIKING, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+
+        assertEquals("Score 1.5 should be STRIKING (boundary: < 2.0)", WorkshopValidationResult.WorkshopBeauty.STRIKING, beauty);
     }
 
     /**
@@ -202,11 +158,9 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testBoundaryExactly2_0() {
         float beautyScore = 2.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
-        
-        assertEquals("Score 2.0 should be MAGNIFICENT (boundary: < 2.5)", 
-            WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+
+        assertEquals("Score 2.0 should be MAGNIFICENT (boundary: < 2.5)", WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT, beauty);
     }
 
     /**
@@ -215,11 +169,9 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testBoundaryExactly2_5() {
         float beautyScore = 2.5f;
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
-        
-        assertEquals("Score 2.5 should be SUBLIME (boundary: < 3.0)", 
-            WorkshopValidationResult.WorkshopBeauty.SUBLIME, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+
+        assertEquals("Score 2.5 should be SUBLIME (boundary: < 3.0)", WorkshopValidationResult.WorkshopBeauty.SUBLIME, beauty);
     }
 
     /**
@@ -228,11 +180,9 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testBoundaryExactly3_0() {
         float beautyScore = 3.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
-        
-        assertEquals("Score 3.0 should be TRANSCENDENT (boundary: ≥ 3.0)", 
-            WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+
+        assertEquals("Score 3.0 should be TRANSCENDENT (boundary: ≥ 3.0)", WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
     }
 
     /**
@@ -241,11 +191,9 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testBoundaryAbove3_0() {
         float beautyScore = 5.5f;
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
-        
-        assertEquals("Score 5.5 should be TRANSCENDENT", 
-            WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+
+        assertEquals("Score 5.5 should be TRANSCENDENT", WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
     }
 
     // ════════════════════════════════════════════════════════════════════════════
@@ -259,24 +207,18 @@ public class WorkshopBeautyCalculatorTest {
     public void testPottedPlantScoring() {
         // 1 potted plant = 0.3
         float singlePlant = 0.3f;
-        WorkshopValidationResult.WorkshopBeauty beauty1 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(singlePlant);
-        assertEquals("1 plant (0.3) is MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
+        WorkshopValidationResult.WorkshopBeauty beauty1 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(singlePlant);
+        assertEquals("1 plant (0.3) is MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
 
         // 3 potted plants = 0.9
         float threePlants = 0.9f;
-        WorkshopValidationResult.WorkshopBeauty beauty3 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(threePlants);
-        assertEquals("3 plants (0.9) is MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty3);
+        WorkshopValidationResult.WorkshopBeauty beauty3 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(threePlants);
+        assertEquals("3 plants (0.9) is MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty3);
 
         // 5 potted plants = 1.5
         float fivePlants = 1.5f;
-        WorkshopValidationResult.WorkshopBeauty beauty5 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fivePlants);
-        assertEquals("5 plants (1.5) is STRIKING", 
-            WorkshopValidationResult.WorkshopBeauty.STRIKING, beauty5);
+        WorkshopValidationResult.WorkshopBeauty beauty5 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fivePlants);
+        assertEquals("5 plants (1.5) is STRIKING", WorkshopValidationResult.WorkshopBeauty.STRIKING, beauty5);
     }
 
     /**
@@ -286,24 +228,18 @@ public class WorkshopBeautyCalculatorTest {
     public void testPaintingScoring() {
         // 1 painting = 0.2
         float onePainting = 0.2f;
-        WorkshopValidationResult.WorkshopBeauty beauty1 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(onePainting);
-        assertEquals("1 painting (0.2) is MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
+        WorkshopValidationResult.WorkshopBeauty beauty1 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(onePainting);
+        assertEquals("1 painting (0.2) is MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
 
         // 5 paintings = 1.0
         float fivePaintings = 1.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty5 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fivePaintings);
-        assertEquals("5 paintings (1.0) is ELEGANT", 
-            WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty5);
+        WorkshopValidationResult.WorkshopBeauty beauty5 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fivePaintings);
+        assertEquals("5 paintings (1.0) is ELEGANT", WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty5);
 
         // 10 paintings = 2.0
         float tenPaintings = 2.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty10 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(tenPaintings);
-        assertEquals("10 paintings (2.0) is MAGNIFICENT", 
-            WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT, beauty10);
+        WorkshopValidationResult.WorkshopBeauty beauty10 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(tenPaintings);
+        assertEquals("10 paintings (2.0) is MAGNIFICENT", WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT, beauty10);
     }
 
     /**
@@ -313,21 +249,16 @@ public class WorkshopBeautyCalculatorTest {
     public void testCarpetScoring() {
         // 1 carpet = 0.05
         float oneCarpet = 0.05f;
-        WorkshopValidationResult.WorkshopBeauty beauty1 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(oneCarpet);
-        assertEquals("1 carpet (0.05) is MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
+        WorkshopValidationResult.WorkshopBeauty beauty1 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(oneCarpet);
+        assertEquals("1 carpet (0.05) is MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
 
         // 20 carpets = 1.0
         float twentyCarpets = 1.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty20 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(twentyCarpets);
-        assertEquals("20 carpets (1.0) is ELEGANT", 
-            WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty20);
+        WorkshopValidationResult.WorkshopBeauty beauty20 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(twentyCarpets);
+        assertEquals("20 carpets (1.0) is ELEGANT", WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty20);
 
         // Carpets are least valuable but still contribute
-        assertTrue("20 carpets should contribute to beauty tier", 
-            twentyCarpets > 0);
+        assertTrue("20 carpets should contribute to beauty tier", twentyCarpets > 0);
     }
 
     /**
@@ -337,17 +268,13 @@ public class WorkshopBeautyCalculatorTest {
     public void testColoredGlassScoring() {
         // 1 glass = 0.08
         float oneGlass = 0.08f;
-        WorkshopValidationResult.WorkshopBeauty beauty1 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(oneGlass);
-        assertEquals("1 glass (0.08) is MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
+        WorkshopValidationResult.WorkshopBeauty beauty1 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(oneGlass);
+        assertEquals("1 glass (0.08) is MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
 
         // 12.5 glass = 1.0 (approximately)
         float twelveGlass = 0.96f;
-        WorkshopValidationResult.WorkshopBeauty beauty12 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(twelveGlass);
-        assertEquals("12 glass (0.96) is MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty12);
+        WorkshopValidationResult.WorkshopBeauty beauty12 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(twelveGlass);
+        assertEquals("12 glass (0.96) is MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty12);
     }
 
     /**
@@ -357,17 +284,13 @@ public class WorkshopBeautyCalculatorTest {
     public void testSignScoring() {
         // 1 sign = 0.2
         float oneSign = 0.2f;
-        WorkshopValidationResult.WorkshopBeauty beauty1 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(oneSign);
-        assertEquals("1 sign (0.2) is MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
+        WorkshopValidationResult.WorkshopBeauty beauty1 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(oneSign);
+        assertEquals("1 sign (0.2) is MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
 
         // 5 signs = 1.0
         float fiveSigns = 1.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty5 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fiveSigns);
-        assertEquals("5 signs (1.0) is ELEGANT", 
-            WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty5);
+        WorkshopValidationResult.WorkshopBeauty beauty5 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fiveSigns);
+        assertEquals("5 signs (1.0) is ELEGANT", WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty5);
     }
 
     /**
@@ -377,24 +300,18 @@ public class WorkshopBeautyCalculatorTest {
     public void testLanternScoring() {
         // 1 lantern = 0.2
         float oneLantern = 0.2f;
-        WorkshopValidationResult.WorkshopBeauty beauty1 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(oneLantern);
-        assertEquals("1 lantern (0.2) is MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
+        WorkshopValidationResult.WorkshopBeauty beauty1 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(oneLantern);
+        assertEquals("1 lantern (0.2) is MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty1);
 
         // 5 lanterns = 1.0
         float fiveLanterns = 1.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty5 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fiveLanterns);
-        assertEquals("5 lanterns (1.0) is ELEGANT", 
-            WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty5);
+        WorkshopValidationResult.WorkshopBeauty beauty5 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fiveLanterns);
+        assertEquals("5 lanterns (1.0) is ELEGANT", WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty5);
 
         // 15 lanterns = 3.0 (maximum)
         float fifteenLanterns = 3.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty15 = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fifteenLanterns);
-        assertEquals("15 lanterns (3.0) is TRANSCENDENT", 
-            WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty15);
+        WorkshopValidationResult.WorkshopBeauty beauty15 = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(fifteenLanterns);
+        assertEquals("15 lanterns (3.0) is TRANSCENDENT", WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty15);
     }
 
     // ════════════════════════════════════════════════════════════════════════════
@@ -402,9 +319,7 @@ public class WorkshopBeautyCalculatorTest {
     // ════════════════════════════════════════════════════════════════════════════
 
     /**
-     * Test combination: Multiple block types creating a score
-     * 2 lanterns + 3 paintings + 5 carpets
-     * = 0.4 + 0.6 + 0.25 = 1.25
+     * Test combination: Multiple block types creating a score 2 lanterns + 3 paintings + 5 carpets = 0.4 + 0.6 + 0.25 = 1.25
      */
     @Test
     public void testMixedBlocksCombination1() {
@@ -412,42 +327,32 @@ public class WorkshopBeautyCalculatorTest {
         float mixedScore = 0.4f + 0.6f + 0.25f;
         assertEquals("Mixed blocks score", 1.25f, mixedScore, 0.001f);
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(mixedScore);
-        assertEquals("Mixed score 1.25 is ELEGANT", 
-            WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(mixedScore);
+        assertEquals("Mixed score 1.25 is ELEGANT", WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty);
     }
 
     /**
-     * Test combination: Balanced beautiful workshop
-     * 3 potted plants + 2 lanterns + 1 painting + 10 carpets
-     * = 0.9 + 0.4 + 0.2 + 0.5 = 2.0
+     * Test combination: Balanced beautiful workshop 3 potted plants + 2 lanterns + 1 painting + 10 carpets = 0.9 + 0.4 + 0.2 + 0.5 = 2.0
      */
     @Test
     public void testMixedBlocksCombination2() {
         float mixedScore = 0.9f + 0.4f + 0.2f + 0.5f;
         assertEquals("Mixed blocks score", 2.0f, mixedScore, 0.001f);
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(mixedScore);
-        assertEquals("Mixed score 2.0 is MAGNIFICENT", 
-            WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(mixedScore);
+        assertEquals("Mixed score 2.0 is MAGNIFICENT", WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT, beauty);
     }
 
     /**
-     * Test combination: High-end luxury workshop
-     * 5 lanterns + 5 potted plants + 3 paintings + 15 colored glass
-     * = 1.0 + 1.5 + 0.6 + 1.2 = 4.3
+     * Test combination: High-end luxury workshop 5 lanterns + 5 potted plants + 3 paintings + 15 colored glass = 1.0 + 1.5 + 0.6 + 1.2 = 4.3
      */
     @Test
     public void testMixedBlocksCombination3() {
         float mixedScore = 1.0f + 1.5f + 0.6f + 1.2f;
         assertEquals("Mixed blocks score", 4.3f, mixedScore, 0.001f);
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(mixedScore);
-        assertEquals("Mixed score 4.3 is TRANSCENDENT", 
-            WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(mixedScore);
+        assertEquals("Mixed score 4.3 is TRANSCENDENT", WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
     }
 
     // ════════════════════════════════════════════════════════════════════════════
@@ -532,9 +437,7 @@ public class WorkshopBeautyCalculatorTest {
     // ════════════════════════════════════════════════════════════════════════════
 
     /**
-     * Test trade discount: MODEST (no discount)
-     * Base trade: 10 items for 1 emerald
-     * With 1.0x multiplier: Still 10 items for 1 emerald
+     * Test trade discount: MODEST (no discount) Base trade: 10 items for 1 emerald With 1.0x multiplier: Still 10 items for 1 emerald
      */
     @Test
     public void testTradeDiscountModest() {
@@ -546,9 +449,7 @@ public class WorkshopBeautyCalculatorTest {
     }
 
     /**
-     * Test trade discount: ELEGANT (10% discount)
-     * Base trade: 10 items for 1 emerald
-     * With 1.1x multiplier: 11 items for 1 emerald (better deal for player)
+     * Test trade discount: ELEGANT (10% discount) Base trade: 10 items for 1 emerald With 1.1x multiplier: 11 items for 1 emerald (better deal for player)
      */
     @Test
     public void testTradeDiscountElegant() {
@@ -562,9 +463,7 @@ public class WorkshopBeautyCalculatorTest {
     }
 
     /**
-     * Test trade discount: TRANSCENDENT (50% discount - maximum)
-     * Base trade: 10 items for 1 emerald
-     * With 1.5x multiplier: 6.67 items for 1 emerald (least favorable)
+     * Test trade discount: TRANSCENDENT (50% discount - maximum) Base trade: 10 items for 1 emerald With 1.5x multiplier: 6.67 items for 1 emerald (least favorable)
      */
     @Test
     public void testTradeDiscountTranscendent() {
@@ -576,12 +475,11 @@ public class WorkshopBeautyCalculatorTest {
     }
 
     /**
-     * Test trade price impact: Higher beauty = higher prices (worse for buyer)
-     * Note: This matches the plan spec - beauty increases village prices
+     * Test trade price impact: Higher beauty = higher prices (worse for buyer) Note: This matches the plan spec - beauty increases village prices
      */
     @Test
     public void testPriceImpactWithBeauty() {
-        float basePrice = 100.0f;  // 100 emeralds for item
+        float basePrice = 100.0f; // 100 emeralds for item
 
         float modestPrice = basePrice * WorkshopValidationResult.WorkshopBeauty.MODEST.getTradeMultiplier();
         float transcendentPrice = basePrice * WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT.getTradeMultiplier();
@@ -600,9 +498,9 @@ public class WorkshopBeautyCalculatorTest {
      */
     @Test
     public void testScoreAccumulation() {
-        float score1 = 0.3f;  // 1 potted plant
-        float score2 = score1 + 0.2f;  // + 1 painting
-        float score3 = score2 + 0.2f;  // + 1 lantern
+        float score1 = 0.3f; // 1 potted plant
+        float score2 = score1 + 0.2f; // + 1 painting
+        float score3 = score2 + 0.2f; // + 1 lantern
 
         assertEquals("Score after 1 plant", 0.3f, score1, 0.001f);
         assertEquals("Score after plant + painting", 0.5f, score2, 0.001f);
@@ -618,10 +516,8 @@ public class WorkshopBeautyCalculatorTest {
         float highScore = 100 * 0.2f;
         assertEquals("100 lanterns", 20.0f, highScore, 0.001f);
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(highScore);
-        assertEquals("Very high score is TRANSCENDENT", 
-            WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(highScore);
+        assertEquals("Very high score is TRANSCENDENT", WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
     }
 
     // ════════════════════════════════════════════════════════════════════════════
@@ -634,11 +530,9 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testZeroBeautyScore() {
         float beautyScore = 0.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Score 0.0 should be MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
+        assertEquals("Score 0.0 should be MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
     }
 
     /**
@@ -646,12 +540,10 @@ public class WorkshopBeautyCalculatorTest {
      */
     @Test
     public void testVerySmallBeautyScore() {
-        float beautyScore = 0.01f;  // Less than a carpet
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        float beautyScore = 0.01f; // Less than a carpet
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Score 0.01 should be MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
+        assertEquals("Score 0.01 should be MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
     }
 
     /**
@@ -659,12 +551,10 @@ public class WorkshopBeautyCalculatorTest {
      */
     @Test
     public void testVeryHighBeautyScore() {
-        float beautyScore = 100.0f;  // Massive amount of blocks
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        float beautyScore = 100.0f; // Massive amount of blocks
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Score 100.0 should be TRANSCENDENT", 
-            WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
+        assertEquals("Score 100.0 should be TRANSCENDENT", WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
     }
 
     /**
@@ -673,12 +563,10 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testNegativeBeautyScore() {
         float beautyScore = -1.0f;
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
         // Should default to MODEST for any value < 1.0
-        assertEquals("Negative score should be MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
+        assertEquals("Negative score should be MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
     }
 
     // ════════════════════════════════════════════════════════════════════════════
@@ -690,8 +578,7 @@ public class WorkshopBeautyCalculatorTest {
      */
     @Test
     public void testAllEnumValuesValid() {
-        WorkshopValidationResult.WorkshopBeauty[] beauties = 
-            WorkshopValidationResult.WorkshopBeauty.values();
+        WorkshopValidationResult.WorkshopBeauty[] beauties = WorkshopValidationResult.WorkshopBeauty.values();
 
         assertEquals("Should have 6 beauty tiers", 6, beauties.length);
 
@@ -708,29 +595,17 @@ public class WorkshopBeautyCalculatorTest {
      */
     @Test
     public void testFromBeautyScoreMethod() {
-        assertEquals("0.5 → MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST,
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(0.5f));
+        assertEquals("0.5 → MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(0.5f));
 
-        assertEquals("1.2 → ELEGANT", 
-            WorkshopValidationResult.WorkshopBeauty.ELEGANT,
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(1.2f));
+        assertEquals("1.2 → ELEGANT", WorkshopValidationResult.WorkshopBeauty.ELEGANT, WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(1.2f));
 
-        assertEquals("1.8 → STRIKING", 
-            WorkshopValidationResult.WorkshopBeauty.STRIKING,
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(1.8f));
+        assertEquals("1.8 → STRIKING", WorkshopValidationResult.WorkshopBeauty.STRIKING, WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(1.8f));
 
-        assertEquals("2.2 → MAGNIFICENT", 
-            WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT,
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(2.2f));
+        assertEquals("2.2 → MAGNIFICENT", WorkshopValidationResult.WorkshopBeauty.MAGNIFICENT, WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(2.2f));
 
-        assertEquals("2.8 → SUBLIME", 
-            WorkshopValidationResult.WorkshopBeauty.SUBLIME,
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(2.8f));
+        assertEquals("2.8 → SUBLIME", WorkshopValidationResult.WorkshopBeauty.SUBLIME, WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(2.8f));
 
-        assertEquals("3.5 → TRANSCENDENT", 
-            WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT,
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(3.5f));
+        assertEquals("3.5 → TRANSCENDENT", WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(3.5f));
     }
 
     // ════════════════════════════════════════════════════════════════════════════
@@ -738,10 +613,7 @@ public class WorkshopBeautyCalculatorTest {
     // ════════════════════════════════════════════════════════════════════════════
 
     /**
-     * Scenario 1: Basic craftsman's workshop
-     * Setup: 3 lanterns for light, 2 potted plants
-     * Score: 0.6 + 0.6 = 1.2
-     * Expected: ELEGANT (1.1x trade multiplier)
+     * Scenario 1: Basic craftsman's workshop Setup: 3 lanterns for light, 2 potted plants Score: 0.6 + 0.6 = 1.2 Expected: ELEGANT (1.1x trade multiplier)
      */
     @Test
     public void testScenarioCraftsmansWorkshop() {
@@ -749,46 +621,33 @@ public class WorkshopBeautyCalculatorTest {
         float beautyScore = (3 * 0.2f) + (2 * 0.3f);
         assertEquals("Craftsman workshop score", 1.2f, beautyScore, 0.001f);
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
-        assertEquals("Craftsman workshop is ELEGANT", 
-            WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        assertEquals("Craftsman workshop is ELEGANT", WorkshopValidationResult.WorkshopBeauty.ELEGANT, beauty);
         assertEquals("Trade multiplier 1.1x", 1.1f, beauty.getTradeMultiplier(), 0.001f);
     }
 
     /**
-     * Scenario 2: Decorated marketplace
-     * Setup: 5 lanterns + 3 paintings + 20 carpets + 10 colored glass + 4 potted plants
-     * Score: 1.0 + 0.6 + 1.0 + 0.8 + 1.2 = 4.6
-     * Expected: TRANSCENDENT (1.5x trade multiplier - max)
+     * Scenario 2: Decorated marketplace Setup: 5 lanterns + 3 paintings + 20 carpets + 10 colored glass + 4 potted plants Score: 1.0 + 0.6 + 1.0 + 0.8 + 1.2 = 4.6 Expected: TRANSCENDENT (1.5x trade multiplier - max)
      */
     @Test
     public void testScenarioDecoratedMarketplace() {
-        float beautyScore = (5 * 0.2f) + (3 * 0.2f) + (20 * 0.05f) + 
-                           (10 * 0.08f) + (4 * 0.3f);
+        float beautyScore = (5 * 0.2f) + (3 * 0.2f) + (20 * 0.05f) + (10 * 0.08f) + (4 * 0.3f);
         assertEquals("Marketplace score", 4.6f, beautyScore, 0.001f);
 
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
-        assertEquals("Marketplace is TRANSCENDENT", 
-            WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        assertEquals("Marketplace is TRANSCENDENT", WorkshopValidationResult.WorkshopBeauty.TRANSCENDENT, beauty);
         assertEquals("Maximum trade multiplier 1.5x", 1.5f, beauty.getTradeMultiplier(), 0.001f);
     }
 
     /**
-     * Scenario 3: Minimal workshop
-     * Setup: 1 potted plant only
-     * Score: 0.3
-     * Expected: MODEST (1.0x - no discount)
+     * Scenario 3: Minimal workshop Setup: 1 potted plant only Score: 0.3 Expected: MODEST (1.0x - no discount)
      */
     @Test
     public void testScenarioMinimalWorkshop() {
-        float beautyScore = 0.3f;  // 1 potted plant
-        WorkshopValidationResult.WorkshopBeauty beauty = 
-            WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
+        float beautyScore = 0.3f; // 1 potted plant
+        WorkshopValidationResult.WorkshopBeauty beauty = WorkshopValidationResult.WorkshopBeauty.fromBeautyScore(beautyScore);
 
-        assertEquals("Minimal workshop is MODEST", 
-            WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
+        assertEquals("Minimal workshop is MODEST", WorkshopValidationResult.WorkshopBeauty.MODEST, beauty);
         assertEquals("No trade multiplier", 1.0f, beauty.getTradeMultiplier(), 0.001f);
     }
 
@@ -797,10 +656,7 @@ public class WorkshopBeautyCalculatorTest {
     // ════════════════════════════════════════════════════════════════════════════
 
     /**
-     * Verify relative block values
-     * Most valuable: Potted plants, paintings, signs, lanterns (0.2-0.3)
-     * Medium: Colored glass (0.08)
-     * Least: Carpets (0.05)
+     * Verify relative block values Most valuable: Potted plants, paintings, signs, lanterns (0.2-0.3) Medium: Colored glass (0.08) Least: Carpets (0.05)
      */
     @Test
     public void testBlockValueComparison() {
@@ -817,19 +673,19 @@ public class WorkshopBeautyCalculatorTest {
     @Test
     public void testBlocksNeededPerTier() {
         // Reaching ELEGANT (score >= 1.0)
-        float blocksTillElegant = 1.0f / 0.3f;  // Potted plants
+        float blocksTillElegant = 1.0f / 0.3f; // Potted plants
         assertEquals("Need 3.33 potted plants for ELEGANT", 3.33f, blocksTillElegant, 0.01f);
 
         // Reaching STRIKING (score >= 1.5)
-        float blocksTillStriking = 1.5f / 0.2f;  // Lanterns
+        float blocksTillStriking = 1.5f / 0.2f; // Lanterns
         assertEquals("Need 7.5 lanterns for STRIKING", 7.5f, blocksTillStriking, 0.01f);
 
         // Reaching MAGNIFICENT (score >= 2.0)
-        float blocksTillMagnificent = 2.0f / 0.2f;  // Paintings
+        float blocksTillMagnificent = 2.0f / 0.2f; // Paintings
         assertEquals("Need 10 paintings for MAGNIFICENT", 10.0f, blocksTillMagnificent, 0.01f);
 
         // Reaching TRANSCENDENT (score >= 3.0)
-        float blocksTillTranscendent = 3.0f / 0.3f;  // Potted plants
+        float blocksTillTranscendent = 3.0f / 0.3f; // Potted plants
         assertEquals("Need 10 potted plants for TRANSCENDENT", 10.0f, blocksTillTranscendent, 0.01f);
     }
 }

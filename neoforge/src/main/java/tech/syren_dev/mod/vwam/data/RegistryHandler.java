@@ -9,6 +9,7 @@ public class RegistryHandler {
     private static final CustomRegistryManager CUSTOM_REGISTRY = new CustomRegistryManager();
     private static VillageManager villageManager = null;
     private static VillagerExperienceConfig villagerExperienceConfig = null;
+    private static VillagerLevelRanksConfig villagerLevelRanksConfig = null;
 
     private RegistryHandler() {
     }
@@ -43,5 +44,16 @@ public class RegistryHandler {
      */
     public static void setVillagerExperienceConfig(VillagerExperienceConfig config) {
         villagerExperienceConfig = config;
+    }
+
+    public static VillagerLevelRanksConfig getVillagerLevelRanksConfig() {
+        if (villagerLevelRanksConfig == null) {
+            villagerLevelRanksConfig = VillagerLevelRanksConfig.defaultConfig();
+        }
+        return villagerLevelRanksConfig;
+    }
+
+    public static void setVillagerLevelRanksConfig(VillagerLevelRanksConfig config) {
+        villagerLevelRanksConfig = config;
     }
 }

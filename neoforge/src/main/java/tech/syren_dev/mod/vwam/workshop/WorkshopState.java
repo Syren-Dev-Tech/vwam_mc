@@ -3,19 +3,16 @@ package tech.syren_dev.mod.vwam.workshop;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.npc.Villager;
 import tech.syren_dev.mod.vwam.village.VillageDetector;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.UUID;
-
 /**
  * Manages workshop state and bindings for villagers. Stores workshop validation results and tracks villager assignments.
  */
 public class WorkshopState {
-    private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsState");
+    private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:WorkshopState");
 
     // NBT Keys for persistence
     private static final String NBT_WORKSHOP_VALID = "VWAMWorkshopValid";
@@ -174,9 +171,7 @@ public class WorkshopState {
     }
 
     private String villagerContext() {
-        String name = villager.hasCustomName() && villager.getCustomName() != null
-                ? villager.getCustomName().getString()
-                : "Villager#" + villager.getId();
+        String name = villager.hasCustomName() && villager.getCustomName() != null ? villager.getCustomName().getString() : "Villager#" + villager.getId();
         String villageId = VillageDetector.getVillageId(villager);
         String villageName = VillageDetector.getVillageName(villager);
         if (villageId == null) {

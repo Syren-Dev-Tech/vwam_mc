@@ -17,19 +17,17 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Service for repairing damaged tools and equipment.
- * 
- * Configuration parameters:
- * - repair_amount: Base durability points to repair per level (scales with villager level)
- * - max_repair: Maximum durability restoration percentage (0.0 to 1.0)
+ *
+ * Configuration parameters: - repair_amount: Base durability points to repair per level (scales with villager level) - max_repair: Maximum durability restoration percentage (0.0 to 1.0)
  */
 public class RepairService implements Service {
     private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:RepairService");
-    
+
     @Override
     public String getId() {
         return "tool_repair";
     }
-    
+
     @Override
     public String canExecute(Player player, Villager villager, ServiceConfiguration config) {
         // Find the item in player's main hand that needs repair
@@ -37,11 +35,11 @@ public class RepairService implements Service {
         if (mainHand.isEmpty()) {
             mainHand = player.getMainHandItem();
         }
-        
+
         if (mainHand.isEmpty() || !mainHand.isDamaged()) {
             return "§cYou need to hold a damaged item";
         }
-        
+
         // Check reputation
         if (player.getUUID() != null) {
             String villageIdStr = VillageDetector.getVillageId(villager);
@@ -57,23 +55,23 @@ public class RepairService implements Service {
                 }
             }
         }
-        
+
         // Check villager level
         int villagerLevel = villager.getVillagerData().getLevel();
         if (villagerLevel < config.getMinVillagerLevel()) {
             return String.format("§cVillager must be at least level %d", config.getMinVillagerLevel());
         }
-        
+
         // Check emeralds
         int price = config.calculatePrice(villagerLevel);
         int playerEmeralds = InventoryHelper.countItemInInventory(player, "minecraft:emerald");
         if (playerEmeralds < price) {
             return String.format("§cNeed %d emeralds, only have %d", price, playerEmeralds);
         }
-        
+
         return null;
     }
-    
+
     @Override
     public String execute(Player player, Villager villager, ServiceConfiguration config) {
         // Find damaged item in main hand
@@ -81,29 +79,28 @@ public class RepairService implements Service {
         if (item.isEmpty()) {
             item = player.getMainHandItem();
         }
-        
+
         if (item.isEmpty() || !item.isDamaged()) {
             return "§cNo damaged item found";
         }
-        
+
         int villagerLevel = villager.getVillagerData().getLevel();
         int price = config.calculatePrice(villagerLevel);
-        
+
         // Calculate repair amount based on level
         int baseRepairAmount = config.getCustomParamInt("repair_amount", 50);
         int repairAmount = baseRepairAmount * villagerLevel;
-        
+
         // Apply repair (reduce damage)
         int currentDamage = item.getDamageValue();
-        int maxDurability = item.getMaxDamage();
         int newDamage = Math.max(0, currentDamage - repairAmount);
         item.setDamageValue(newDamage);
-        
+
         // Remove emeralds
         if (!InventoryHelper.removeItemFromInventory(player, "minecraft:emerald", price)) {
             return "§cFailed to remove emeralds";
         }
-        
+
         // Add reputation gain
         if (player.getUUID() != null) {
             String villageIdStr = VillageDetector.getVillageId(villager);
@@ -120,7 +117,7 @@ public class RepairService implements Service {
                 }
             }
         }
-        
+
         // Award experience to villager
         VillagerExperienceConfig expConfig = RegistryHandler.getVillagerExperienceConfig();
         VillagerExperienceManager experienceManager = new VillagerExperienceManager(villager);
@@ -128,16 +125,16 @@ public class RepairService implements Service {
         if (levelsGained > 0) {
             LOGGER.info("Villager {} leveled up {} levels from repair service", villager.getId(), levelsGained);
         }
-        
+
         LOGGER.debug("Repair service executed: {} repaired item with {} durability points", player.getName().getString(), repairAmount);
         return null; // Success
     }
-    
+
     @Override
     public String getDisplayName(ServiceConfiguration config) {
         return "Tool Repair";
     }
-    
+
     @Override
     public String getDescription(ServiceConfiguration config) {
         return "Repair damaged tools and weapons";

@@ -4,6 +4,7 @@ import tech.syren_dev.mod.vwam.data.ProfessionTrade;
 import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import tech.syren_dev.mod.vwam.data.VillageConfiguration;
 import tech.syren_dev.mod.vwam.ui.VillagerInteractionDialog;
+import tech.syren_dev.mod.vwam.ui.VillagerTradeScreen;
 import tech.syren_dev.mod.vwam.village.VillageManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
@@ -11,13 +12,11 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Packet sent from server to client to open the villager interaction dialog Includes profession, trades, village name, and village stockpile data
@@ -32,14 +31,16 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
     public final int villagerLevel;
     public final ResourceLocation professionId;
     public final CompoundTag stockpileData; // Item -> quantity mapping
+    public final String statusMessage;
 
-    public OpenVillagerTradeScreenPacket(int villagerEntityId, ResourceLocation villageId, String villageName, int villagerLevel, ResourceLocation professionId, CompoundTag stockpileData) {
+    public OpenVillagerTradeScreenPacket(int villagerEntityId, ResourceLocation villageId, String villageName, int villagerLevel, ResourceLocation professionId, CompoundTag stockpileData, String statusMessage) {
         this.villagerEntityId = villagerEntityId;
         this.villageId = villageId;
         this.villageName = villageName;
         this.villagerLevel = villagerLevel;
         this.professionId = professionId;
         this.stockpileData = stockpileData;
+        this.statusMessage = statusMessage;
     }
 
     public static void encode(OpenVillagerTradeScreenPacket packet, FriendlyByteBuf buf) {
@@ -49,6 +50,7 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
         buf.writeInt(packet.villagerLevel);
         buf.writeResourceLocation(packet.professionId);
         buf.writeNbt(packet.stockpileData);
+        buf.writeUtf(packet.statusMessage);
     }
 
     public static OpenVillagerTradeScreenPacket decode(FriendlyByteBuf buf) {
@@ -58,8 +60,9 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
         int villagerLevel = buf.readInt();
         ResourceLocation professionId = buf.readResourceLocation();
         CompoundTag stockpileData = buf.readNbt();
+        String statusMessage = buf.readUtf(32767);
 
-        return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData);
+        return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage);
     }
 
     @Override
@@ -79,8 +82,8 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
             }
 
             Entity entity = minecraft.level.getEntity(packet.villagerEntityId);
-            if (!(entity instanceof Villager villager)) {
-                LOGGER.warn("Entity {} is not a villager!", packet.villagerEntityId);
+            if (!(entity instanceof LivingEntity livingEntity)) {
+                LOGGER.warn("Entity {} is not a living entity!", packet.villagerEntityId);
                 return;
             }
 
@@ -115,9 +118,13 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
 
             VillageManager villageManager = RegistryHandler.getVillageManager();
 
-            // Open the interaction dialog
+            // Open interaction UI
             if (minecraft.player != null) {
-                minecraft.setScreen(new VillagerInteractionDialog(minecraft.player, villager, professionTrade, villageManager, villageConfig, packet.villageId));
+                if (livingEntity instanceof Villager villager) {
+                    minecraft.setScreen(new VillagerInteractionDialog(minecraft.player, villager, professionTrade, villageManager, villageConfig, packet.villageId));
+                } else {
+                    minecraft.setScreen(new VillagerTradeScreen(minecraft.player, livingEntity, professionTrade, villageManager, villageConfig, packet.villageId, packet.statusMessage));
+                }
             }
         });
     }

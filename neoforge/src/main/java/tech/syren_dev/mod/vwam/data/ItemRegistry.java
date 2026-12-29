@@ -6,6 +6,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -28,11 +30,26 @@ public class ItemRegistry {
      * Load items from the central items.json file
      */
     public void loadItems() {
+        loadItems(null);
+    }
+
+    public void loadItems(ResourceManager resourceManager) {
         LOGGER.debug("Loading central item definitions...");
 
         try {
             String path = "data/vwam/items.json";
-            InputStream stream = getClass().getClassLoader().getResourceAsStream(path);
+            InputStream stream = null;
+
+            if (resourceManager != null) {
+                var opt = resourceManager.getResource(ResourceLocation.fromNamespaceAndPath("vwam", "items.json"));
+                if (opt.isPresent()) {
+                    stream = opt.get().open();
+                }
+            }
+
+            if (stream == null) {
+                stream = getClass().getClassLoader().getResourceAsStream(path);
+            }
 
             if (stream == null) {
                 LOGGER.warn("Items registry not found at {}", path);
@@ -41,6 +58,8 @@ public class ItemRegistry {
 
             loadItemsFromStream(stream);
             stream.close();
+
+            loadItemExtensions(resourceManager);
 
             LOGGER.debug("Successfully loaded {} items", items.size());
         } catch (Exception e) {
@@ -55,8 +74,8 @@ public class ItemRegistry {
             if (element.isJsonObject()) {
                 JsonObject json = element.getAsJsonObject();
 
-                if (json.has("items")) {
-                    JsonObject itemsObj = json.getAsJsonObject("items");
+                if (json.has(DataKeys.ItemRegistryFile.ITEMS)) {
+                    JsonObject itemsObj = json.getAsJsonObject(DataKeys.ItemRegistryFile.ITEMS);
 
                     for (String itemId : itemsObj.keySet()) {
                         JsonElement itemElement = itemsObj.get(itemId);
@@ -73,6 +92,72 @@ public class ItemRegistry {
         }
     }
 
+    private void loadItemExtensions(ResourceManager resourceManager) {
+        String indexPath = "data/vwam/items_extensions.json";
+        try {
+            InputStream indexStream = null;
+            if (resourceManager != null) {
+                var opt = resourceManager.getResource(ResourceLocation.fromNamespaceAndPath("vwam", "items_extensions.json"));
+                if (opt.isPresent()) {
+                    indexStream = opt.get().open();
+                }
+            }
+            if (indexStream == null) {
+                indexStream = getClass().getClassLoader().getResourceAsStream(indexPath);
+            }
+            if (indexStream == null) {
+                return;
+            }
+
+            try (InputStream closeableIndex = indexStream;
+                 BufferedReader reader = new BufferedReader(new InputStreamReader(closeableIndex, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (!element.isJsonObject()) {
+                    return;
+                }
+
+                JsonObject obj = element.getAsJsonObject();
+                if (!obj.has(DataKeys.ItemExtensionsFile.EXTENSIONS) || !obj.get(DataKeys.ItemExtensionsFile.EXTENSIONS).isJsonArray()) {
+                    return;
+                }
+
+                JsonArray extensions = obj.getAsJsonArray(DataKeys.ItemExtensionsFile.EXTENSIONS);
+                for (JsonElement ext : extensions) {
+                    if (!ext.isJsonPrimitive()) {
+                        continue;
+                    }
+                    String extPath = ext.getAsString();
+                    if (extPath.isBlank()) {
+                        continue;
+                    }
+
+                    String fullPath = "data/vwam/" + extPath;
+                    InputStream extStream = null;
+                    if (resourceManager != null) {
+                        var optExt = resourceManager.getResource(ResourceLocation.fromNamespaceAndPath("vwam", extPath));
+                        if (optExt.isPresent()) {
+                            extStream = optExt.get().open();
+                        }
+                    }
+                    if (extStream == null) {
+                        extStream = getClass().getClassLoader().getResourceAsStream(fullPath);
+                    }
+                    if (extStream == null) {
+                        LOGGER.warn("Item extension file not found: {}", fullPath);
+                        continue;
+                    }
+
+                    try (InputStream closeableExt = extStream) {
+                        loadItemsFromStream(closeableExt);
+                        LOGGER.debug("Loaded item extension: {}", fullPath);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load item extensions", e);
+        }
+    }
+
     /**
      * Parse an item definition from JSON.
      */
@@ -81,10 +166,10 @@ public class ItemRegistry {
             if (element.isJsonObject()) {
                 // Single definition (backward compatible)
                 JsonObject obj = element.getAsJsonObject();
-                double value = obj.has("value") ? obj.get("value").getAsDouble() : 1.0;
+                double value = obj.has(DataKeys.ItemDefinition.VALUE) ? obj.get(DataKeys.ItemDefinition.VALUE).getAsDouble() : 1.0;
 
                 // Check if it has variants
-                if (obj.has("variants") && obj.get("variants").isJsonArray()) {
+                if (obj.has(DataKeys.ItemDefinition.VARIANTS) && obj.get(DataKeys.ItemDefinition.VARIANTS).isJsonArray()) {
                     return parseVariantDefinition(itemId, obj);
                 }
 
@@ -110,7 +195,7 @@ public class ItemRegistry {
     private ItemDefinition parseVariantDefinition(String itemId, JsonObject obj) {
         List<ItemDefinition.Variant> variants = new ArrayList<>();
 
-        JsonArray variantArray = obj.getAsJsonArray("variants");
+        JsonArray variantArray = obj.getAsJsonArray(DataKeys.ItemDefinition.VARIANTS);
         for (int i = 0; i < variantArray.size(); i++) {
             JsonObject variantObj = variantArray.get(i).getAsJsonObject();
             variants.add(parseVariant(variantObj));
@@ -118,7 +203,7 @@ public class ItemRegistry {
 
         if (variants.isEmpty()) {
             // Fallback to simple definition
-            double value = obj.has("value") ? obj.get("value").getAsDouble() : 1.0;
+            double value = obj.has(DataKeys.ItemDefinition.VALUE) ? obj.get(DataKeys.ItemDefinition.VALUE).getAsDouble() : 1.0;
             return new ItemDefinition(itemId, value);
         }
 
@@ -150,12 +235,12 @@ public class ItemRegistry {
      * Parse a single variant from JSON
      */
     private ItemDefinition.Variant parseVariant(JsonObject obj) {
-        double value = obj.has("value") ? obj.get("value").getAsDouble() : 1.0;
-        int priority = obj.has("priority") ? obj.get("priority").getAsInt() : 0;
+        double value = obj.has(DataKeys.ItemDefinition.VALUE) ? obj.get(DataKeys.ItemDefinition.VALUE).getAsDouble() : 1.0;
+        int priority = obj.has(DataKeys.ItemDefinition.PRIORITY) ? obj.get(DataKeys.ItemDefinition.PRIORITY).getAsInt() : 0;
 
         ItemMatcher matcher = null;
-        if (obj.has("match")) {
-            JsonObject matchObj = obj.getAsJsonObject("match");
+        if (obj.has(DataKeys.ItemDefinition.MATCH)) {
+            JsonObject matchObj = obj.getAsJsonObject(DataKeys.ItemDefinition.MATCH);
             matcher = parseItemMatcher(matchObj);
         }
 
@@ -169,13 +254,13 @@ public class ItemRegistry {
         Map<String, Object> criteria = new HashMap<>();
 
         // Parse enchanted flag
-        if (matchObj.has("enchanted")) {
-            criteria.put("enchanted", matchObj.get("enchanted").getAsBoolean());
+        if (matchObj.has(DataKeys.ItemMatch.ENCHANTED)) {
+            criteria.put(DataKeys.ItemMatch.ENCHANTED, matchObj.get(DataKeys.ItemMatch.ENCHANTED).getAsBoolean());
         }
 
         // Parse enchantments array
-        if (matchObj.has("enchantments")) {
-            JsonElement enchElement = matchObj.get("enchantments");
+        if (matchObj.has(DataKeys.ItemMatch.ENCHANTMENTS)) {
+            JsonElement enchElement = matchObj.get(DataKeys.ItemMatch.ENCHANTMENTS);
             List<String> enchantments = new ArrayList<>();
 
             if (enchElement.isJsonArray()) {
@@ -186,24 +271,24 @@ public class ItemRegistry {
                 enchantments.add(enchElement.getAsString());
             }
 
-            criteria.put("enchantments", enchantments);
+            criteria.put(DataKeys.ItemMatch.ENCHANTMENTS, enchantments);
         }
 
         // Parse custom name
-        if (matchObj.has("customName")) {
-            JsonElement nameElement = matchObj.get("customName");
+        if (matchObj.has(DataKeys.ItemMatch.CUSTOM_NAME)) {
+            JsonElement nameElement = matchObj.get(DataKeys.ItemMatch.CUSTOM_NAME);
             if (nameElement.isJsonPrimitive()) {
                 if (nameElement.getAsJsonPrimitive().isBoolean()) {
-                    criteria.put("customName", nameElement.getAsBoolean());
+                    criteria.put(DataKeys.ItemMatch.CUSTOM_NAME, nameElement.getAsBoolean());
                 } else {
-                    criteria.put("customName", nameElement.getAsString());
+                    criteria.put(DataKeys.ItemMatch.CUSTOM_NAME, nameElement.getAsString());
                 }
             }
         }
 
         // Parse lore
-        if (matchObj.has("lore")) {
-            JsonElement loreElement = matchObj.get("lore");
+        if (matchObj.has(DataKeys.ItemMatch.LORE)) {
+            JsonElement loreElement = matchObj.get(DataKeys.ItemMatch.LORE);
             List<String> lore = new ArrayList<>();
 
             if (loreElement.isJsonArray()) {
@@ -214,7 +299,7 @@ public class ItemRegistry {
                 lore.add(loreElement.getAsString());
             }
 
-            criteria.put("lore", lore);
+            criteria.put(DataKeys.ItemMatch.LORE, lore);
         }
 
         return ItemMatcher.fromJson(criteria);

@@ -33,12 +33,13 @@ public class WorkshopSpaceConfig {
 
     public static WorkshopSpaceConfig fromJson(JsonObject json) {
         Set<String> ids = new HashSet<>();
-        if (json.has("free_space_bypass_blocks") && json.get("free_space_bypass_blocks").isJsonArray()) {
-            JsonArray arr = json.getAsJsonArray("free_space_bypass_blocks");
+        if (json.has(DataKeys.WorkshopSpaceFile.FREE_SPACE_BYPASS_BLOCKS) && json.get(DataKeys.WorkshopSpaceFile.FREE_SPACE_BYPASS_BLOCKS).isJsonArray()) {
+            JsonArray arr = json.getAsJsonArray(DataKeys.WorkshopSpaceFile.FREE_SPACE_BYPASS_BLOCKS);
             for (int i = 0; i < arr.size(); i++) {
                 try {
                     ids.add(ResourceLocation.parse(arr.get(i).getAsString()).toString());
                 } catch (Exception ignored) {
+                    // Ignored
                 }
             }
         }

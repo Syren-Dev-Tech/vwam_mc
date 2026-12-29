@@ -1,0 +1,20 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/workshop_space.schema.json",
+    "title": "VWAM Workshop Space",
+    "type": "object",
+    "required": [
+        "free_space_bypass_blocks"
+    ],
+    "properties": {
+        "free_space_bypass_blocks": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            },
+            "minItems": 1
+        }
+    },
+    "additionalProperties": false
+}

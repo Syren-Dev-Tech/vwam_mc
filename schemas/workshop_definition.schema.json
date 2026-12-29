@@ -1,0 +1,98 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/workshop_definition.schema.json",
+    "title": "VWAM Workshop Definition (structured format)",
+    "type": "object",
+    "required": [
+        "primary_block"
+    ],
+    "properties": {
+        "primary_block": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+        },
+        "display_name": {
+            "type": "string"
+        },
+        "support_workstation_count": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "storage_requirement": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "max_distance_to_support": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "max_distance_to_storage": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "min_light_level": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "clear_radius_required": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "max_nearby_workstations": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "track_quality": {
+            "type": "boolean"
+        },
+        "quality_tiers": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "quality_level",
+                    "max_avg_distance",
+                    "production_multiplier"
+                ],
+                "properties": {
+                    "quality_level": {
+                        "type": "string"
+                    },
+                    "max_avg_distance": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "production_multiplier": {
+                        "type": "number",
+                        "minimum": 0
+                    }
+                },
+                "additionalProperties": false
+            }
+        },
+        "track_beauty": {
+            "type": "boolean"
+        },
+        "decorations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "block",
+                    "beauty_value"
+                ],
+                "properties": {
+                    "block": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                    },
+                    "beauty_value": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false
+            }
+        }
+    },
+    "additionalProperties": false
+}

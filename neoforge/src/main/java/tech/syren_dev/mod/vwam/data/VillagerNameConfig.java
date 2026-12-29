@@ -34,12 +34,12 @@ public class VillagerNameConfig {
     }
 
     public static VillagerNameConfig fromJson(JsonObject json) {
-        List<String> first = readStringArray(json, "first_names", defaultConfig().firstNames);
-        List<String> last = readStringArray(json, "last_names", defaultConfig().lastNames);
-        List<String> suffixes = readStringArray(json, "suffixes", defaultConfig().suffixes);
+        List<String> first = readStringArray(json, DataKeys.VillagerNamesFile.FIRST_NAMES, defaultConfig().firstNames);
+        List<String> last = readStringArray(json, DataKeys.VillagerNamesFile.LAST_NAMES, defaultConfig().lastNames);
+        List<String> suffixes = readStringArray(json, DataKeys.VillagerNamesFile.SUFFIXES, defaultConfig().suffixes);
 
-        float base = json.has("base_suffix_chance") ? json.get("base_suffix_chance").getAsFloat() : 0.10f;
-        float inherited = json.has("inherited_suffix_chance") ? json.get("inherited_suffix_chance").getAsFloat() : 0.55f;
+        float base = json.has(DataKeys.VillagerNamesFile.BASE_SUFFIX_CHANCE) ? json.get(DataKeys.VillagerNamesFile.BASE_SUFFIX_CHANCE).getAsFloat() : 0.10f;
+        float inherited = json.has(DataKeys.VillagerNamesFile.INHERITED_SUFFIX_CHANCE) ? json.get(DataKeys.VillagerNamesFile.INHERITED_SUFFIX_CHANCE).getAsFloat() : 0.55f;
 
         return new VillagerNameConfig(first, last, suffixes, base, inherited);
     }

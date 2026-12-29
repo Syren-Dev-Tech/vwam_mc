@@ -48,10 +48,10 @@ public class VillagerExperienceConfig {
      */
     public static VillagerExperienceConfig fromJson(JsonObject json) {
         try {
-            int maxLevel = json.has("max_level") ? json.get("max_level").getAsInt() : DEFAULT_MAX_LEVEL;
-            int baseXP = json.has("base_xp") ? json.get("base_xp").getAsInt() : DEFAULT_BASE_XP;
-            double exponent = json.has("exponent") ? json.get("exponent").getAsDouble() : DEFAULT_EXPONENT;
-            int xpPerTrade = json.has("experience_per_trade") ? json.get("experience_per_trade").getAsInt() : DEFAULT_XP_PER_TRADE;
+            int maxLevel = json.has(DataKeys.VillagerExperienceFile.MAX_LEVEL) ? json.get(DataKeys.VillagerExperienceFile.MAX_LEVEL).getAsInt() : DEFAULT_MAX_LEVEL;
+            int baseXP = json.has(DataKeys.VillagerExperienceFile.BASE_XP) ? json.get(DataKeys.VillagerExperienceFile.BASE_XP).getAsInt() : DEFAULT_BASE_XP;
+            double exponent = json.has(DataKeys.VillagerExperienceFile.EXPONENT) ? json.get(DataKeys.VillagerExperienceFile.EXPONENT).getAsDouble() : DEFAULT_EXPONENT;
+            int xpPerTrade = json.has(DataKeys.VillagerExperienceFile.EXPERIENCE_PER_TRADE) ? json.get(DataKeys.VillagerExperienceFile.EXPERIENCE_PER_TRADE).getAsInt() : DEFAULT_XP_PER_TRADE;
             
             VillagerExperienceConfig config = new VillagerExperienceConfig(maxLevel, baseXP, exponent, xpPerTrade);
             LOGGER.debug("Loaded villager experience config: maxLevel={}, baseXP={}, exponent={}, xpPerTrade={}", 
@@ -68,11 +68,11 @@ public class VillagerExperienceConfig {
      */
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
-        json.addProperty("description", "Villager experience and leveling configuration");
-        json.addProperty("max_level", maxLevel);
-        json.addProperty("base_xp", baseXP);
-        json.addProperty("exponent", exponent);
-        json.addProperty("experience_per_trade", xpPerTrade);
+        json.addProperty(DataKeys.VillagerExperienceFile.DESCRIPTION, "Villager experience and leveling configuration");
+        json.addProperty(DataKeys.VillagerExperienceFile.MAX_LEVEL, maxLevel);
+        json.addProperty(DataKeys.VillagerExperienceFile.BASE_XP, baseXP);
+        json.addProperty(DataKeys.VillagerExperienceFile.EXPONENT, exponent);
+        json.addProperty(DataKeys.VillagerExperienceFile.EXPERIENCE_PER_TRADE, xpPerTrade);
         return json;
     }
     

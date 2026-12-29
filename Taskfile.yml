@@ -2,6 +2,9 @@ version: "3"
 
 dotenv: [".env"]
 
+includes:
+    dev: Taskfile.dev.yml
+
 vars:
     MOD_VERSION:
         sh: grep -E '^[[:space:]]*mod_version[[:space:]]*=' gradle.properties | head -n1 | cut -d= -f2- | tr -d '[:space:]'
@@ -224,3 +227,18 @@ tasks:
             - cd ../slml && task publish-beta-local
             - task: sync-latest-beta
             - task: publish-local
+
+    pack-datapacks:
+        desc: "Zip each datapack folder under ./packs for distribution"
+        cmds:
+            - mkdir -p dist/packs
+            - rm -f dist/packs/*.zip
+            - |
+                set -euo pipefail
+                shopt -s nullglob
+                for dir in packs/*; do
+                  [ -d "$dir" ] || continue
+                  name=$(basename "$dir")
+                  (cd "$dir" && zip -rq "../../dist/packs/${name}.zip" .)
+                  echo "Packed $name -> dist/packs/${name}.zip"
+                done

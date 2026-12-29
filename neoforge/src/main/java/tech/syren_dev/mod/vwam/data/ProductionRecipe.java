@@ -55,28 +55,28 @@ public class ProductionRecipe {
     }
 
     public static ProductionRecipe fromJson(ResourceLocation professionId, JsonObject json) {
-        String recipeId = json.get("recipe_id").getAsString();
-        int minLevel = json.has("min_level") ? json.get("min_level").getAsInt() : 1;
-        String outputItem = json.get("output_item").getAsString();
-        int outputQuantity = json.has("output_quantity") ? json.get("output_quantity").getAsInt() : 1;
-        int maxStock = json.has("max_stock") ? json.get("max_stock").getAsInt() : 64;
-        int priority = json.has("priority") ? json.get("priority").getAsInt() : 0;
+        String recipeId = json.get(DataKeys.ProductionRecipeFile.RECIPE_ID).getAsString();
+        int minLevel = json.has(DataKeys.ProductionRecipeFile.MIN_LEVEL) ? json.get(DataKeys.ProductionRecipeFile.MIN_LEVEL).getAsInt() : 1;
+        String outputItem = json.get(DataKeys.ProductionRecipeFile.OUTPUT_ITEM).getAsString();
+        int outputQuantity = json.has(DataKeys.ProductionRecipeFile.OUTPUT_QUANTITY) ? json.get(DataKeys.ProductionRecipeFile.OUTPUT_QUANTITY).getAsInt() : 1;
+        int maxStock = json.has(DataKeys.ProductionRecipeFile.MAX_STOCK) ? json.get(DataKeys.ProductionRecipeFile.MAX_STOCK).getAsInt() : 64;
+        int priority = json.has(DataKeys.ProductionRecipeFile.PRIORITY) ? json.get(DataKeys.ProductionRecipeFile.PRIORITY).getAsInt() : 0;
 
         // Production time
         float baseTime;
-        if (json.has("base_production_hours")) {
-            baseTime = json.get("base_production_hours").getAsFloat();
-        } else if (json.has("generation_time_hours")) {
+        if (json.has(DataKeys.ProductionRecipeFile.BASE_PRODUCTION_HOURS)) {
+            baseTime = json.get(DataKeys.ProductionRecipeFile.BASE_PRODUCTION_HOURS).getAsFloat();
+        } else if (json.has(DataKeys.ProductionRecipeFile.GENERATION_TIME_HOURS)) {
             // Alternative name for time-based generation
-            baseTime = json.get("generation_time_hours").getAsFloat();
+            baseTime = json.get(DataKeys.ProductionRecipeFile.GENERATION_TIME_HOURS).getAsFloat();
         } else {
             baseTime = 1.0f;
         }
 
         // Ingredients (optional)
         Ingredient[] ingredients = new Ingredient[0];
-        if (json.has("ingredients")) {
-            ingredients = parseIngredients(json.getAsJsonArray("ingredients"));
+        if (json.has(DataKeys.ProductionRecipeFile.INGREDIENTS)) {
+            ingredients = parseIngredients(json.getAsJsonArray(DataKeys.ProductionRecipeFile.INGREDIENTS));
         }
 
         return new ProductionRecipe(
@@ -101,8 +101,8 @@ public class ProductionRecipe {
         for (int i = 0; i < array.size(); i++) {
             JsonObject obj = array.get(i).getAsJsonObject();
             ingredients[i] = new Ingredient(
-                    obj.get("item").getAsString(),
-                    obj.get("quantity").getAsInt()
+                    obj.get(DataKeys.ProductionRecipeFile.ITEM).getAsString(),
+                    obj.get(DataKeys.ProductionRecipeFile.QUANTITY).getAsInt()
             );
         }
         return ingredients;

@@ -1,0 +1,66 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/village.schema.json",
+    "title": "VWAM Village Configuration",
+    "type": "object",
+    "properties": {
+        "display_name": {
+            "type": "string"
+        },
+        "base_stock_amount": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "demand_threshold": {
+            "type": "number"
+        },
+        "surplus_threshold": {
+            "type": "number"
+        },
+        "demand_price_multiplier": {
+            "type": "number"
+        },
+        "surplus_price_multiplier": {
+            "type": "number"
+        },
+        "initial_reputation": {
+            "type": "number"
+        },
+        "max_reputation": {
+            "type": "number"
+        },
+        "min_reputation": {
+            "type": "number"
+        },
+        "trade_reputation_gain": {
+            "type": "number"
+        },
+        "hostile_threshold": {
+            "type": "number"
+        },
+        "friendly_threshold": {
+            "type": "number"
+        },
+        "trade_discount_per_step": {
+            "type": "number"
+        },
+        "hero_buff_multiplier": {
+            "type": "number"
+        },
+        "hero_buff_duration_hours": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "village_detection_radius": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "enable_random_villager_names": {
+            "type": "boolean"
+        },
+        "enable_random_village_names": {
+            "type": "boolean"
+        }
+    },
+    "additionalProperties": false
+}

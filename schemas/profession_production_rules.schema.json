@@ -1,0 +1,95 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/profession_production_rules.schema.json",
+    "title": "VWAM Profession Production Rules",
+    "type": "object",
+    "required": [
+        "professions"
+    ],
+    "properties": {
+        "professions": {
+            "type": "object",
+            "patternProperties": {
+                "^[a-z0-9_.-]+:[a-z0-9_./-]+$": {
+                    "type": "object",
+                    "properties": {
+                        "expected_workstation": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                        },
+                        "scan_radius": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "nearby_crop_blocks": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                            }
+                        },
+                        "min_nearby_crops": {
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "required_entities": {
+                            "type": "object",
+                            "patternProperties": {
+                                "^[a-z0-9_.-]+:[a-z0-9_./-]+$": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "water_requirement": {
+                            "type": "object",
+                            "properties": {
+                                "size_x": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "size_z": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "depth": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "min_water_blocks": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "output_required_entity": {
+                            "type": "object",
+                            "patternProperties": {
+                                "^[a-z0-9_.-]+:[a-z0-9_./-]+$": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "output_seed_item": {
+                            "type": "object",
+                            "patternProperties": {
+                                "^[a-z0-9_.-]+:[a-z0-9_./-]+$": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

@@ -3,7 +3,6 @@ package tech.syren_dev.mod.vwam.workshop;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LanternBlock;
@@ -14,19 +13,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Calculates workshop beauty score based on decorative blocks.
- * Beauty score affects trade multipliers and villager morale.
+ * Calculates workshop beauty score based on decorative blocks. Beauty score affects trade multipliers and villager morale.
  *
- * Scoring system:
- * - Potted plants: 0.3 each
- * - Paintings: 0.2 each
- * - Carpets: 0.05 each
- * - Colored glass/panes: 0.08 each
- * - Hanging signs: 0.2 each
- * - Lanterns: 0.2 each
+ * Scoring system: - Potted plants: 0.3 each - Paintings: 0.2 each - Carpets: 0.05 each - Colored glass/panes: 0.08 each - Hanging signs: 0.2 each - Lanterns: 0.2 each
  */
 public class WorkshopBeautyCalculator {
-    private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsBeauty");
+    private WorkshopBeautyCalculator() {
+        /* This utility class should not be instantiated */
+    }
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("VWaM:WorkshopBeautyCalculator");
 
     private static final float POTTED_PLANT_SCORE = 0.3f;
     private static final float PAINTING_SCORE = 0.2f;
@@ -35,7 +31,7 @@ public class WorkshopBeautyCalculator {
     private static final float HANGING_SIGN_SCORE = 0.2f;
     private static final float LANTERN_SCORE = 0.2f;
 
-    private static final int WORKSHOP_BEAUTY_RADIUS = 16;  // Search radius around workshop
+    private static final int WORKSHOP_BEAUTY_RADIUS = 16; // Search radius around workshop
 
     /**
      * Calculate beauty score for a workshop centered at the given workstation position

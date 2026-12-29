@@ -7,11 +7,8 @@ import net.minecraft.nbt.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.*;
-
 /**
- * Manages production for a single villager.
- * Tracks production state, timings, and recipe execution.
+ * Manages production for a single villager. Tracks production state, timings, and recipe execution.
  */
 public class VillagerProducer {
     private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsProduction");
@@ -21,21 +18,17 @@ public class VillagerProducer {
     private final ProductionRecipe[] recipes;
 
     // Production state
-    private int currentRecipeIndex = 0;           // Current recipe in round-robin
-    private long lastProductionTime = 0;          // Last time production occurred
-    private long nextProductionTime = 0;          // When next production should occur
-    private String currentRecipeId = "";          // ID of currently-executing recipe
+    private int currentRecipeIndex = 0; // Current recipe in round-robin
+    private long lastProductionTime = 0; // Last time production occurred
+    private long nextProductionTime = 0; // When next production should occur
+    private String currentRecipeId = ""; // ID of currently-executing recipe
 
     // NBT keys for persistence
     private static final String NBT_LAST_PRODUCTION = "LastProductionTime";
     private static final String NBT_CURRENT_RECIPE = "CurrentRecipeId";
     private static final String NBT_NEXT_PRODUCTION = "NextProductionTime";
 
-    public VillagerProducer(
-            Villager villager,
-            VillageStockpile stockpile,
-            ProductionRecipe[] recipes
-    ) {
+    public VillagerProducer(Villager villager, VillageStockpile stockpile, ProductionRecipe[] recipes) {
         this.villager = villager;
         this.stockpile = stockpile;
         this.recipes = recipes;
@@ -46,6 +39,7 @@ public class VillagerProducer {
 
     /**
      * Attempt to produce items if enough time has passed
+     *
      * @param currentTime The current game time in milliseconds
      * @param qualityMultiplier The workshop quality multiplier (affects production speed)
      * @return True if production occurred, false if still on cooldown
@@ -53,7 +47,7 @@ public class VillagerProducer {
     public boolean tryProduce(long currentTime, float qualityMultiplier) {
         // Check if enough time has passed
         if (currentTime < nextProductionTime) {
-            return false;  // Not ready yet
+            return false; // Not ready yet
         }
 
         // Try recipes in round-robin order
@@ -62,35 +56,33 @@ public class VillagerProducer {
             ProductionRecipe recipe = recipes[recipeIndex];
 
             // Check if recipe can execute
-            if (recipe.canProduce(stockpile, villager.getVillagerData().getLevel())) {
-                // Execute production
-                if (recipe.executeProd(stockpile)) {
-                    // Schedule next production
-                    float productionTime = recipe.getBaseProductionTime() / qualityMultiplier;
-                    long productionMs = (long) (productionTime * 1000);  // Convert hours to ms
+            if (recipe.canProduce(stockpile, villager.getVillagerData().getLevel()) && recipe.executeProd(stockpile)) {
+                // Schedule next production
+                float productionTime = recipe.getBaseProductionTime() / qualityMultiplier;
+                long productionMs = (long) (productionTime * 1000); // Convert hours to ms
 
-                    lastProductionTime = currentTime;
-                    nextProductionTime = currentTime + productionMs;
-                    currentRecipeId = recipe.getRecipeId();
-                    currentRecipeIndex = (recipeIndex + 1) % recipes.length;
+                lastProductionTime = currentTime;
+                nextProductionTime = currentTime + productionMs;
+                currentRecipeId = recipe.getRecipeId();
+                currentRecipeIndex = (recipeIndex + 1) % recipes.length;
 
-                    // Save state to NBT
-                    saveStateToNBT();
+                // Save state to NBT
+                saveStateToNBT();
 
-                    LOGGER.debug("Villager {} produced {} (recipe: {})",
-                            villager.getId(), recipe.getOutputItem(), recipe.getRecipeId());
-                    return true;
-                }
+                LOGGER.debug("Villager {} produced {} (recipe: {})", villager.getId(), recipe.getOutputItem(), recipe.getRecipeId());
+                return true;
             }
+
         }
 
         // No recipes could execute, reschedule for later
-        nextProductionTime = currentTime + 60000;  // Try again in 1 minute
+        nextProductionTime = currentTime + 60000; // Try again in 1 minute
         return false;
     }
 
     /**
      * Schedule the next production attempt
+     *
      * @param qualityMultiplier The workshop quality multiplier
      */
     public void scheduleNextProduction(float qualityMultiplier) {
@@ -103,7 +95,7 @@ public class VillagerProducer {
      */
     public float getTimeUntilNextProduction() {
         long remaining = Math.max(0, nextProductionTime - System.currentTimeMillis());
-        return remaining / 3600000.0f;  // Convert ms to hours
+        return remaining / 3600000.0f; // Convert ms to hours
     }
 
     /**
@@ -164,7 +156,15 @@ public class VillagerProducer {
         villager.getPersistentData().remove(NBT_NEXT_PRODUCTION);
     }
 
-    public Villager getVillager() { return villager; }
-    public VillageStockpile getStockpile() { return stockpile; }
-    public ProductionRecipe[] getRecipes() { return recipes; }
+    public Villager getVillager() {
+        return villager;
+    }
+
+    public VillageStockpile getStockpile() {
+        return stockpile;
+    }
+
+    public ProductionRecipe[] getRecipes() {
+        return recipes;
+    }
 }

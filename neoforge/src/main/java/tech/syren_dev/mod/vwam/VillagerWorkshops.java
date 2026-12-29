@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory;
 
 @Mod(VillagerWorkshops.MODID)
 public class VillagerWorkshops {
-    public static final String MODID = "villager_workshops";
+    public static final String MODID = "vwam";
     private static final Logger LOGGER = LoggerFactory.getLogger(MODID);
 
     public VillagerWorkshops(IEventBus modEventBus) {

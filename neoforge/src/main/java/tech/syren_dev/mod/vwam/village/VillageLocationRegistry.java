@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.StructureTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -290,7 +291,33 @@ public class VillageLocationRegistry {
     }
 
     private void tagVillagerWithVillage(Villager villager, String villageId, String displayName) {
-        CompoundTag tag = villager.getPersistentData();
+        tagEntityWithVillage(villager, villageId, displayName);
+    }
+
+    public boolean assignEntityToKnownVillage(Entity entity, ServerLevel level, String villageId, boolean markOriginal) {
+        if (villageId == null || villageId.isEmpty()) {
+            return false;
+        }
+
+        VillageSavedData data = VillageSavedData.get(level);
+        VillageSavedData.StoredVillage storedVillage = data.getStoredVillage(villageId);
+        if (storedVillage == null) {
+            return false;
+        }
+
+        tagEntityWithVillage(entity, storedVillage.villageId, storedVillage.displayName);
+        if (markOriginal) {
+            entity.getPersistentData().putBoolean(VWAM_ORIGINAL_VILLAGER_NBT, true);
+        }
+        data.addVillagerMember(storedVillage.villageId, entity.getUUID());
+        ensureVillageRuntimeInitialized(level, storedVillage.villageId);
+
+        LOGGER.debug("Tagged entity {} ({}) with village {} ({})", entity.getId(), entity.getType(), storedVillage.villageId, storedVillage.displayName);
+        return true;
+    }
+
+    public void tagEntityWithVillage(Entity entity, String villageId, String displayName) {
+        CompoundTag tag = entity.getPersistentData();
         tag.putString(VILLAGE_ID_NBT, villageId);
         tag.putString(VILLAGE_NAME_NBT, displayName);
         tag.putBoolean(VWAM_EVALUATED_NBT, true);
@@ -379,17 +406,29 @@ public class VillageLocationRegistry {
     }
 
     public String getVillageId(Villager villager) {
-        String id = villager.getPersistentData().getString(VILLAGE_ID_NBT);
+        return getVillageId((Entity) villager);
+    }
+
+    public String getVillageId(Entity entity) {
+        String id = entity.getPersistentData().getString(VILLAGE_ID_NBT);
         return id != null && !id.isEmpty() ? id : null;
     }
 
     public String getVillageName(Villager villager) {
-        String villageName = villager.getPersistentData().getString(VILLAGE_NAME_NBT);
+        return getVillageName((Entity) villager);
+    }
+
+    public String getVillageName(Entity entity) {
+        String villageName = entity.getPersistentData().getString(VILLAGE_NAME_NBT);
         return villageName != null && !villageName.isEmpty() ? villageName : "Unknown Village";
     }
 
     public boolean isPartOfVillage(Villager villager) {
-        return villager.getPersistentData().contains(VILLAGE_ID_NBT);
+        return isPartOfVillage((Entity) villager);
+    }
+
+    public boolean isPartOfVillage(Entity entity) {
+        return entity.getPersistentData().contains(VILLAGE_ID_NBT);
     }
 
     public void setVillageName(ServerLevel level, String villageId, String displayName) {

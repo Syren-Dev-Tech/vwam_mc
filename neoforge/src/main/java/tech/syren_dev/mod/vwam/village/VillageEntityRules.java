@@ -10,6 +10,12 @@ public final class VillageEntityRules {
     public static boolean isVillageVillager(Entity entity) {
         var cfg = RegistryHandler.getInstance().getVillageEntityConfig();
         var id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
-        return cfg != null && id != null && cfg.isAllowed(id);
+        if (id == null) {
+            return false;
+        }
+        if (cfg != null && cfg.isAllowed(id)) {
+            return true;
+        }
+        return RegistryHandler.getInstance().getMerchantIntegrationConfig().get(id.toString()) != null;
     }
 }

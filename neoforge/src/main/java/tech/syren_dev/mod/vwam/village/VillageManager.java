@@ -18,16 +18,7 @@ public class VillageManager {
      * Create or register a new village
      */
     public Village registerVillage(VillageConfiguration config) {
-        Village village = new Village(
-                config.getVillageId(),
-                config.getDisplayName(),
-                config.getBaseStockAmount(),
-                config.getInitialReputation(),
-                config.getMaxReputation(),
-                config.getMinReputation(),
-                config.getHostileThreshold(),
-                config.getFriendlyThreshold()
-        );
+        Village village = new Village(config.getVillageId(), config.getDisplayName(), config.getInitialReputation(), config.getMaxReputation(), config.getMinReputation(), config.getHostileThreshold(), config.getFriendlyThreshold());
 
         villages.put(config.getVillageId(), village);
         return village;
@@ -69,41 +60,34 @@ public class VillageManager {
         private final String displayName;
         private final VillageStockpile stockpile;
         private final VillageReputation reputation;
-        private final Set<UUID> linkedVillagers;  // Villagers part of this village
+        private final Set<UUID> linkedVillagers; // Villagers part of this village
 
-        public Village(
-                ResourceLocation villageId,
-                String displayName,
-                int baseStockAmount,
-                float initialRep,
-                float maxRep,
-                float minRep,
-                float hostileThreshold,
-                float friendlyThreshold
-        ) {
+        public Village(ResourceLocation villageId, String displayName, float initialRep, float maxRep, float minRep, float hostileThreshold, float friendlyThreshold) {
             this.villageId = villageId;
             this.displayName = displayName;
-            this.stockpile = new VillageStockpile(villageId, 24); // Restock every 24 hours
-            this.reputation = new VillageReputation(
-                    villageId,
-                    initialRep,
-                    maxRep,
-                    minRep,
-                    hostileThreshold,
-                    friendlyThreshold
-            );
+            this.stockpile = new VillageStockpile(villageId);
+            this.reputation = new VillageReputation(villageId, initialRep, maxRep, minRep, hostileThreshold, friendlyThreshold);
             this.linkedVillagers = new HashSet<>();
         }
 
         // Village info
-        public ResourceLocation getVillageId() { return villageId; }
-        public String getDisplayName() { return displayName; }
+        public ResourceLocation getVillageId() {
+            return villageId;
+        }
+
+        public String getDisplayName() {
+            return displayName;
+        }
 
         // Stockpile access
-        public VillageStockpile getStockpile() { return stockpile; }
+        public VillageStockpile getStockpile() {
+            return stockpile;
+        }
 
         // Reputation access
-        public VillageReputation getReputation() { return reputation; }
+        public VillageReputation getReputation() {
+            return reputation;
+        }
 
         // Villager linking
         public void linkVillager(UUID villagerId) {

@@ -1,0 +1,17 @@
+{
+    "free_space_bypass_blocks": [
+        "minecraft:wheat",
+        "minecraft:carrots",
+        "minecraft:potatoes",
+        "minecraft:beetroots",
+        "minecraft:torch",
+        "minecraft:wall_torch",
+        "minecraft:soul_torch",
+        "minecraft:soul_wall_torch",
+        "minecraft:redstone_torch",
+        "minecraft:redstone_wall_torch",
+        "irons_spellbooks:arcane_anvil",
+        "irons_spellbooks:inscription_table",
+        "irons_spellbooks:pedestal"
+    ]
+}

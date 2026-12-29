@@ -42,12 +42,12 @@ public class VillageNamePartsConfig {
     }
 
     public static VillageNamePartsConfig fromJson(JsonObject json) {
-        NameParts defaults = parseNameParts(json.has("default") && json.get("default").isJsonObject()
-                ? json.getAsJsonObject("default")
+        NameParts defaults = parseNameParts(json.has(DataKeys.VillageNamePartsFile.DEFAULT) && json.get(DataKeys.VillageNamePartsFile.DEFAULT).isJsonObject()
+                ? json.getAsJsonObject(DataKeys.VillageNamePartsFile.DEFAULT)
                 : new JsonObject(), defaultConfig().defaults);
 
-        Map<String, NameParts> biomes = parsePartsMap(json.getAsJsonObject("biome_parts"), defaults);
-        Map<String, NameParts> features = parsePartsMap(json.getAsJsonObject("feature_parts"), defaults);
+        Map<String, NameParts> biomes = parsePartsMap(json.getAsJsonObject(DataKeys.VillageNamePartsFile.BIOME_PARTS), defaults);
+        Map<String, NameParts> features = parsePartsMap(json.getAsJsonObject(DataKeys.VillageNamePartsFile.FEATURE_PARTS), defaults);
 
         return new VillageNamePartsConfig(defaults, biomes, features);
     }
@@ -67,9 +67,9 @@ public class VillageNamePartsConfig {
     }
 
     private static NameParts parseNameParts(JsonObject obj, NameParts fallback) {
-        List<String> prefixes = readList(obj, "prefixes", fallback.prefixes);
-        List<String> cores = readList(obj, "cores", fallback.cores);
-        List<String> suffixes = readList(obj, "suffixes", fallback.suffixes);
+        List<String> prefixes = readList(obj, DataKeys.VillageNamePartsFile.PREFIXES, fallback.prefixes);
+        List<String> cores = readList(obj, DataKeys.VillageNamePartsFile.CORES, fallback.cores);
+        List<String> suffixes = readList(obj, DataKeys.VillageNamePartsFile.SUFFIXES, fallback.suffixes);
         return new NameParts(prefixes, cores, suffixes);
     }
 

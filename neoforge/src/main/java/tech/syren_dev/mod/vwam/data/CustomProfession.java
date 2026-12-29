@@ -2,7 +2,6 @@ package tech.syren_dev.mod.vwam.data;
 
 import com.google.gson.JsonObject;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.npc.VillagerProfession;
 
 /**
  * Represents a custom villager profession defined via data pack.
@@ -26,10 +25,10 @@ public class CustomProfession {
      * Deserialize from JSON object
      */
     public static CustomProfession fromJson(ResourceLocation id, JsonObject json) {
-        ResourceLocation workstationBlock = ResourceLocation.parse(json.get("workstation_block").getAsString());
-        String displayName = json.has("display_name") ? json.get("display_name").getAsString() : id.getPath();
-        int level = json.has("level") ? json.get("level").getAsInt() : 1;
-        boolean enabled = json.has("enabled") ? json.get("enabled").getAsBoolean() : true;
+        ResourceLocation workstationBlock = ResourceLocation.parse(json.get(DataKeys.ProfessionFile.WORKSTATION_BLOCK).getAsString());
+        String displayName = json.has(DataKeys.ProfessionFile.DISPLAY_NAME) ? json.get(DataKeys.ProfessionFile.DISPLAY_NAME).getAsString() : id.getPath();
+        int level = json.has(DataKeys.ProfessionFile.LEVEL) ? json.get(DataKeys.ProfessionFile.LEVEL).getAsInt() : 1;
+        boolean enabled = !json.has(DataKeys.ProfessionFile.ENABLED) || json.get(DataKeys.ProfessionFile.ENABLED).getAsBoolean();
 
         return new CustomProfession(id, workstationBlock, displayName, level, enabled);
     }

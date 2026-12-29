@@ -1,6 +1,7 @@
 package tech.syren_dev.mod.vwam.events;
 
 import tech.syren_dev.mod.vwam.data.GlobalVillagerScheduleConfig;
+import tech.syren_dev.mod.vwam.data.MerchantIntegrationConfig;
 import tech.syren_dev.mod.vwam.data.RegistryHandler;
 import tech.syren_dev.mod.vwam.data.ProfessionTrade;
 import tech.syren_dev.mod.vwam.data.VillageConfiguration;
@@ -25,7 +26,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
@@ -36,6 +42,7 @@ import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,15 +63,62 @@ public class VillagerEvents {
     private static final String VWAM_NATIVE_CANDIDATE_NBT = "VWAM_VillageNativeCandidate";
     private static final String VWAM_PENDING_ASSIGNMENT_NBT = "VWAM_PendingVillageAssignment";
     private static final String VWAM_ASSIGN_ATTEMPTS_NBT = "VWAM_VillageAssignAttempts";
+    private static final String VWAM_WORKSTATION_X_NBT = "VWAM_WorkstationX";
+    private static final String VWAM_WORKSTATION_Y_NBT = "VWAM_WorkstationY";
+    private static final String VWAM_WORKSTATION_Z_NBT = "VWAM_WorkstationZ";
 
     private static final int ASSIGNMENTS_PER_TICK = 4;
     private static final int MAX_ASSIGN_ATTEMPTS = 40;
     private static final Deque<PendingVillager> PENDING_ASSIGNMENTS = new ArrayDeque<>();
 
-    private record PendingVillager(ResourceKey<Level> dimension, UUID villagerUuid) {}
+    private record PendingVillager(ResourceKey<Level> dimension, UUID villagerUuid) {
+    }
 
     @SubscribeEvent
     public void onEntityJoin(EntityJoinLevelEvent event) {
+        if (event.getEntity() instanceof LivingEntity living && !(living instanceof Villager) && VillageEntityRules.isVillageVillager(living)) {
+            if (event.getLevel().isClientSide) {
+                return;
+            }
+            ServerLevel serverLevel = (ServerLevel) event.getLevel();
+            CompoundTag tag = living.getPersistentData();
+
+            var registry = VillageDetector.getRegistry();
+            String villageId = registry.getVillageId(living);
+            if (villageId == null) {
+                String discoveredVillage = registry.discoverVillageAt(serverLevel, living.blockPosition());
+                if (discoveredVillage != null) {
+                    boolean assigned = registry.assignEntityToKnownVillage(living, serverLevel, discoveredVillage, true);
+                    LOGGER.debug("Village-entity {} ({}) assignment to {} => {}", living.getId(), living.getType(), discoveredVillage, assigned);
+                }
+            }
+
+            if (registry.getVillageId(living) == null && !tag.getBoolean(VWAM_PENDING_ASSIGNMENT_NBT)) {
+                tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, true);
+                tag.putInt(VWAM_ASSIGN_ATTEMPTS_NBT, 0);
+                PENDING_ASSIGNMENTS.addLast(new PendingVillager(serverLevel.dimension(), living.getUUID()));
+                LOGGER.debug("Village-entity {} ({}) queued for village assignment retries (queue size={})", living.getId(), living.getType(), PENDING_ASSIGNMENTS.size());
+            }
+
+            NamingService.assignRandomVillageEntityNameIfNeeded(living);
+
+            if (!tag.contains(CUSTOM_PROFESSION_NBT, Tag.TAG_STRING)) {
+                String entityId = BuiltInRegistries.ENTITY_TYPE.getKey(living.getType()).toString();
+                MerchantIntegrationConfig.MerchantProfile profile = RegistryHandler.getInstance().getMerchantIntegrationConfig().get(entityId);
+                ResourceLocation configuredProfession = profile != null ? resolveConfiguredProfessionId(profile) : null;
+                if (configuredProfession != null) {
+                    tag.putString(CUSTOM_PROFESSION_NBT, configuredProfession.toString());
+                    LOGGER.debug("Assigned configured merchant profession {} to entity {} ({}) on join", configuredProfession, living.getId(), entityId);
+                }
+            }
+
+            if (tag.contains(CUSTOM_PROFESSION_NBT, Tag.TAG_STRING)) {
+                ResourceLocation professionId = ResourceLocation.parse(tag.getString(CUSTOM_PROFESSION_NBT));
+                assignNearestWorkstationIfPossible(living, professionId);
+            }
+            return;
+        }
+
         if (event.getEntity() instanceof Villager villager && VillageEntityRules.isVillageVillager(villager)) {
             LOGGER.debug("Villager {} joined level", villager.getId());
 
@@ -127,11 +181,11 @@ public class VillagerEvents {
             }
 
             var entity = level.getEntity(pending.villagerUuid());
-            if (!(entity instanceof Villager villager) || !villager.isAlive() || !VillageEntityRules.isVillageVillager(villager)) {
+            if (!(entity instanceof LivingEntity living) || !living.isAlive() || !VillageEntityRules.isVillageVillager(living)) {
                 continue;
             }
 
-            CompoundTag tag = villager.getPersistentData();
+            CompoundTag tag = living.getPersistentData();
             if (!tag.getBoolean(VWAM_PENDING_ASSIGNMENT_NBT)) {
                 continue;
             }
@@ -142,33 +196,33 @@ public class VillagerEvents {
             try {
                 var registry = VillageDetector.getRegistry();
                 long startNs = System.nanoTime();
-                String discoveredVillage = registry.discoverVillageAt(level, villager.blockPosition());
+                String discoveredVillage = registry.discoverVillageAt(level, living.blockPosition());
                 long discoverMs = (System.nanoTime() - startNs) / 1_000_000L;
-                LOGGER.debug("Villager {} discovery result={} ({} ms)", villager.getId(), discoveredVillage, discoverMs);
+                LOGGER.debug("Entity {} ({}) discovery result={} ({} ms)", living.getId(), living.getType(), discoveredVillage, discoverMs);
 
                 if (discoveredVillage != null) {
-                    boolean assigned = registry.assignVillagerToKnownVillage(villager, level, discoveredVillage, !VillageSavedData.get(level).isBootstrapComplete());
-                    LOGGER.debug("Villager {} assignment to {} => {}", villager.getId(), discoveredVillage, assigned);
-                } else {
+                    boolean assigned = living instanceof Villager villager ? registry.assignVillagerToKnownVillage(villager, level, discoveredVillage, !VillageSavedData.get(level).isBootstrapComplete()) : registry.assignEntityToKnownVillage(living, level, discoveredVillage, true);
+                    LOGGER.debug("Entity {} ({}) assignment to {} => {}", living.getId(), living.getType(), discoveredVillage, assigned);
+                } else if (living instanceof Villager villager) {
                     registry.detectAndTagVillager(villager, level);
                     LOGGER.debug("Villager {} fallback detectAndTag attempted", villager.getId());
                 }
             } catch (Exception e) {
-                LOGGER.error("Error assigning villager {} to village", villager.getId(), e);
+                LOGGER.error("Error assigning entity {} ({}) to village", living.getId(), living.getType(), e);
             }
 
-            String villageId = VillageDetector.getVillageId(villager);
+            String villageId = VillageDetector.getRegistry().getVillageId(living);
             if (villageId != null) {
                 tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, false);
-                LOGGER.debug("Villager {} assigned to village: {}", villager.getId(), villageId);
-                NamingService.assignRandomVillagerNameIfNeeded(villager);
+                LOGGER.debug("Entity {} ({}) assigned to village: {}", living.getId(), living.getType(), villageId);
+                NamingService.assignRandomVillageEntityNameIfNeeded(living);
             } else if (attempts < MAX_ASSIGN_ATTEMPTS) {
                 PENDING_ASSIGNMENTS.addLast(pending);
-                LOGGER.debug("Villager {} re-queued for assignment attempt {}/{} (queue size={})", villager.getId(), attempts, MAX_ASSIGN_ATTEMPTS, PENDING_ASSIGNMENTS.size());
+                LOGGER.debug("Entity {} ({}) re-queued for assignment attempt {}/{} (queue size={})", living.getId(), living.getType(), attempts, MAX_ASSIGN_ATTEMPTS, PENDING_ASSIGNMENTS.size());
             } else {
                 tag.putBoolean(VWAM_PENDING_ASSIGNMENT_NBT, false);
                 tag.putBoolean(VWAM_EVALUATED_NBT, true);
-                LOGGER.debug("Villager {} assignment attempts exhausted; keeping unassigned", villager.getId());
+                LOGGER.debug("Entity {} ({}) assignment attempts exhausted; keeping unassigned", living.getId(), living.getType());
             }
 
             processed++;
@@ -231,6 +285,11 @@ public class VillagerEvents {
         // Only handle on server side
         if (event.getLevel().isClientSide) {
             LOGGER.debug("EntityInteract on client side, ignoring");
+            return;
+        }
+
+        // Modded merchant compatibility (non-villager merchants)
+        if (!(event.getTarget() instanceof Villager) && tryHandleModdedMerchantInteraction(event)) {
             return;
         }
 
@@ -380,7 +439,7 @@ public class VillagerEvents {
                 }
                 professionId = ResourceLocation.fromNamespaceAndPath("vwam", professionName);
                 LOGGER.debug("Mapped vanilla profession {} to custom profession {} for villager {}", vanillaProfession, professionId, villager.getId());
-                
+
                 // Write the profession to NBT so it persists for trade execution
                 tag.putString(CUSTOM_PROFESSION_NBT, professionId.toString());
                 LOGGER.debug("Saved custom profession {} to villager {} NBT", professionId, villager.getId());
@@ -420,7 +479,7 @@ public class VillagerEvents {
 
             // Send packet to open the trade screen on client
             LOGGER.debug("Opening trade menu for player {}", serverPlayer.getName().getString());
-            OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(villager.getId(), villageId, villageName, villagerLevel, professionId, stockpileData);
+            OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(villager.getId(), villageId, villageName, villagerLevel, professionId, stockpileData, "Ready to trade");
             serverPlayer.connection.send(packet);
             LOGGER.debug("Successfully sent trade menu packet for villager {} (profession: {})", villager.getId(), professionId);
 
@@ -550,6 +609,337 @@ public class VillagerEvents {
         // For unknown professions, return null - do NOT default to farmer
         LOGGER.warn("Unknown profession: {} - cannot determine valid trade profile", vanillaProfession);
         return null;
+    }
+
+    private boolean tryHandleModdedMerchantInteraction(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer serverPlayer)) {
+            return false;
+        }
+        if (!(event.getTarget() instanceof LivingEntity merchant)) {
+            return false;
+        }
+
+        String entityId = BuiltInRegistries.ENTITY_TYPE.getKey(merchant.getType()).toString();
+        MerchantIntegrationConfig.MerchantProfile profile = RegistryHandler.getInstance().getMerchantIntegrationConfig().get(entityId);
+        if (profile == null) {
+            LOGGER.debug("No merchant integration profile configured for entity {}", entityId);
+            return false;
+        }
+
+        ResourceLocation villageId = resolveMerchantVillage(event, merchant);
+        if (villageId == null) {
+            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§eThis merchant is not associated with a village.§r"), true);
+            event.setCanceled(true);
+            return true;
+        }
+
+        long dayTime = event.getLevel().getDayTime() % 24000L;
+        GlobalVillagerScheduleConfig globalSchedule = RegistryHandler.getInstance().getGlobalVillagerScheduleConfig();
+        if (globalSchedule.isSleepTime(dayTime)) {
+            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§eThis villager is trying to sleep.§r"), true);
+            event.setCanceled(true);
+            return true;
+        }
+        if (!globalSchedule.isWorkTime(dayTime)) {
+            String window = formatWorkWindow(globalSchedule.getWorkStart(), globalSchedule.getWorkEnd());
+            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§eCome back during working hours: " + window + "§r"), true);
+            event.setCanceled(true);
+            return true;
+        }
+
+        if (!ReputationEffects.canPlayerTrade(serverPlayer, villageId)) {
+            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§cThe villagers won't trade with you - your reputation is too low!§r"), true);
+            event.setCanceled(true);
+            return true;
+        }
+
+        ResourceLocation configuredProfessionId = resolveConfiguredProfessionId(profile);
+        ResourceLocation activeProfessionId = configuredProfessionId;
+        ProfessionTrade professionTrade;
+
+        if (profile.useLiveOffers()) {
+            MerchantOffers offers = extractMerchantOffers(merchant);
+            if (offers == null || offers.isEmpty()) {
+                serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§cThis merchant has no offers right now.§r"), true);
+                event.setCanceled(true);
+                return true;
+            }
+            if (activeProfessionId == null) {
+                activeProfessionId = buildDynamicMerchantProfessionId(profile, merchant.getId());
+            }
+            professionTrade = buildTradeFromMerchantOffers(activeProfessionId, offers);
+            RegistryHandler.getInstance().registerTransientProfessionTrade(activeProfessionId, professionTrade);
+        } else {
+            if (activeProfessionId == null) {
+                LOGGER.warn("Merchant profile for {} has no profession_id and live offers disabled", entityId);
+                serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§cMerchant profile is missing profession_id.§r"), true);
+                event.setCanceled(true);
+                return true;
+            }
+            professionTrade = RegistryHandler.getInstance().getProfessionTrade(activeProfessionId, 1).orElse(null);
+            if (professionTrade == null) {
+                LOGGER.warn("No profession trade found for configured merchant profession {}", activeProfessionId);
+                serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§cMerchant trades are not defined.§r"), true);
+                event.setCanceled(true);
+                return true;
+            }
+        }
+
+        if (activeProfessionId != null && !isWithinMerchantProfessionSchedule(activeProfessionId, dayTime)) {
+            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§eCome back during this merchant's schedule: " + getProfessionWorkWindowSummary(activeProfessionId) + "§r"), true);
+            event.setCanceled(true);
+            return true;
+        }
+
+        if (activeProfessionId != null) {
+            assignNearestWorkstationIfPossible(merchant, activeProfessionId);
+        }
+        if (activeProfessionId != null && !hasValidWorkshopForProfession(merchant, activeProfessionId)) {
+            serverPlayer.displayClientMessage(net.minecraft.network.chat.Component.literal("§eThis merchant's workshop is not valid yet.§r"), true);
+            event.setCanceled(true);
+            return true;
+        }
+
+        VillageConfiguration villageConfig = RegistryHandler.getInstance().getVillageConfiguration(villageId).orElse(null);
+        if (villageConfig == null) {
+            String fallbackName = villageId.getPath().replace('_', ' ');
+            villageConfig = new VillageConfiguration(villageId, fallbackName, 64, 0.25f, 0.75f, 1.5f, 0.5f, 0.0f, 1.0f, -1.0f, 0.05f, -0.5f, 0.5f, 0.1f, 2.0f, 24, 160, true, true);
+            RegistryHandler.getInstance().registerVillageConfiguration(villageConfig);
+        }
+
+        VillageManager villageManager = RegistryHandler.getVillageManager();
+        VillageManager.Village village = villageManager.getVillage(villageId).orElse(null);
+        if (village == null) {
+            village = villageManager.registerVillage(villageConfig);
+        }
+        if (village.getStockpile().getAllItems().isEmpty()) {
+            initializeVillageStockpile(village, villageConfig);
+        }
+
+        merchant.getPersistentData().putString(CUSTOM_PROFESSION_NBT, activeProfessionId.toString());
+        NamingService.assignRandomVillageEntityNameIfNeeded(merchant);
+
+        CompoundTag stockpileData = new CompoundTag();
+        for (var entry : village.getStockpile().getAllItems().entrySet()) {
+            stockpileData.putInt(entry.getKey(), entry.getValue());
+        }
+
+        OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(merchant.getId(), villageId, villageConfig.getDisplayName(), 1, activeProfessionId, stockpileData, buildMerchantStatusMessage(merchant, activeProfessionId));
+        serverPlayer.connection.send(packet);
+        event.setCanceled(true);
+        return true;
+    }
+
+    private ResourceLocation resolveMerchantVillage(PlayerInteractEvent.EntityInteract event, LivingEntity merchant) {
+        if (!(event.getLevel() instanceof ServerLevel serverLevel)) {
+            return null;
+        }
+
+        var registry = VillageDetector.getRegistry();
+        String existing = registry.getVillageId(merchant);
+        if (existing != null && !existing.isBlank()) {
+            return ResourceLocation.fromNamespaceAndPath("vwam", existing);
+        }
+
+        String discovered = registry.discoverVillageAt(serverLevel, merchant.blockPosition());
+        if (discovered == null || discovered.isBlank()) {
+            return null;
+        }
+
+        boolean assigned = registry.assignEntityToKnownVillage(merchant, serverLevel, discovered, true);
+        LOGGER.debug("Interact-time merchant {} ({}) assignment to {} => {}", merchant.getId(), merchant.getType(), discovered, assigned);
+        return ResourceLocation.fromNamespaceAndPath("vwam", discovered);
+    }
+
+    private ResourceLocation resolveConfiguredProfessionId(MerchantIntegrationConfig.MerchantProfile profile) {
+        if (profile.professionId() == null || profile.professionId().isBlank()) {
+            return null;
+        }
+        try {
+            return ResourceLocation.parse(profile.professionId());
+        } catch (Exception e) {
+            LOGGER.warn("Invalid profession_id in merchant integration config: {}", profile.professionId());
+            return null;
+        }
+    }
+
+    private boolean hasValidWorkshopForProfession(LivingEntity merchant, ResourceLocation professionId) {
+        var profession = RegistryHandler.getInstance().getProfession(professionId).orElse(null);
+        if (profession == null) {
+            return false;
+        }
+
+        Block workstationBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(profession.getWorkstationBlock());
+        if (workstationBlock == null || workstationBlock == Blocks.AIR) {
+            return false;
+        }
+
+        BlockPos workstationPos = getAssignedWorkstation(merchant);
+        if (workstationPos == null || merchant.level().getBlockState(workstationPos).getBlock() != workstationBlock) {
+            workstationPos = findNearestWorkstation(merchant.level(), merchant.blockPosition(), workstationBlock, 32);
+            if (workstationPos != null) {
+                setAssignedWorkstation(merchant, workstationPos);
+            }
+        }
+
+        // For merchant trading, only require a valid workstation anchor block to exist.
+        // Full workshop support/space validation is informational for this flow.
+        if (workstationPos == null) {
+            return false;
+        }
+
+        WorkshopValidationResult result = tech.syren_dev.mod.vwam.workshop.WorkshopValidator.validateWorkshop(merchant.level(), workstationPos, workstationBlock);
+        if (!result.isValid()) {
+            LOGGER.debug("Merchant {} workshop anchor found at {} but support validation failed: {}", merchant.getId(), workstationPos, result.getFailureReasons());
+        }
+        return true;
+    }
+
+    private void assignNearestWorkstationIfPossible(LivingEntity merchant, ResourceLocation professionId) {
+        var profession = RegistryHandler.getInstance().getProfession(professionId).orElse(null);
+        if (profession == null) {
+            return;
+        }
+        Block workstationBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(profession.getWorkstationBlock());
+        if (workstationBlock == null || workstationBlock == Blocks.AIR) {
+            return;
+        }
+        BlockPos found = findNearestWorkstation(merchant.level(), merchant.blockPosition(), workstationBlock, 32);
+        if (found != null) {
+            setAssignedWorkstation(merchant, found);
+            LOGGER.debug("Assigned workstation {} to merchant {} ({}) for profession {}", found, merchant.getId(), merchant.getType(), professionId);
+        }
+    }
+
+    private void setAssignedWorkstation(LivingEntity merchant, BlockPos pos) {
+        CompoundTag tag = merchant.getPersistentData();
+        tag.putInt(VWAM_WORKSTATION_X_NBT, pos.getX());
+        tag.putInt(VWAM_WORKSTATION_Y_NBT, pos.getY());
+        tag.putInt(VWAM_WORKSTATION_Z_NBT, pos.getZ());
+    }
+
+    private BlockPos getAssignedWorkstation(LivingEntity merchant) {
+        CompoundTag tag = merchant.getPersistentData();
+        if (!tag.contains(VWAM_WORKSTATION_X_NBT, Tag.TAG_INT) || !tag.contains(VWAM_WORKSTATION_Y_NBT, Tag.TAG_INT) || !tag.contains(VWAM_WORKSTATION_Z_NBT, Tag.TAG_INT)) {
+            return null;
+        }
+        return new BlockPos(tag.getInt(VWAM_WORKSTATION_X_NBT), tag.getInt(VWAM_WORKSTATION_Y_NBT), tag.getInt(VWAM_WORKSTATION_Z_NBT));
+    }
+
+    private BlockPos findNearestWorkstation(Level level, BlockPos center, Block workstationType, int searchRadius) {
+        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
+        int bestDist = Integer.MAX_VALUE;
+        BlockPos bestPos = null;
+
+        for (int dx = -searchRadius; dx <= searchRadius; dx++) {
+            for (int dy = -4; dy <= 4; dy++) {
+                for (int dz = -searchRadius; dz <= searchRadius; dz++) {
+                    mutable.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                    if (level.getBlockState(mutable).getBlock() == workstationType) {
+                        int dist = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            bestPos = mutable.immutable();
+                        }
+                    }
+                }
+            }
+        }
+        return bestPos;
+    }
+
+    private ResourceLocation buildDynamicMerchantProfessionId(MerchantIntegrationConfig.MerchantProfile profile, int entityRuntimeId) {
+        String base = profile.profilePrefix();
+        int sep = base.indexOf(':');
+        if (sep <= 0 || sep == base.length() - 1) {
+            return ResourceLocation.fromNamespaceAndPath("vwam", "modded/merchant_" + entityRuntimeId);
+        }
+        String namespace = base.substring(0, sep);
+        String path = base.substring(sep + 1) + "_" + entityRuntimeId;
+        return ResourceLocation.fromNamespaceAndPath(namespace, path);
+    }
+
+    private MerchantOffers extractMerchantOffers(LivingEntity merchant) {
+        try {
+            var method = merchant.getClass().getMethod("getOffers");
+            Object value = method.invoke(merchant);
+            if (value instanceof MerchantOffers offers) {
+                return offers;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private ProfessionTrade buildTradeFromMerchantOffers(ResourceLocation professionId, MerchantOffers offers) {
+        java.util.Map<String, ProfessionTrade.Trade> mappedTrades = new java.util.LinkedHashMap<>();
+
+        for (MerchantOffer offer : offers) {
+            ItemStack baseCost = offer.getBaseCostA();
+            ItemStack result = offer.getResult();
+            if (baseCost.isEmpty() || result.isEmpty()) {
+                continue;
+            }
+
+            String costId = BuiltInRegistries.ITEM.getKey(baseCost.getItem()).toString();
+            String resultId = BuiltInRegistries.ITEM.getKey(result.getItem()).toString();
+
+            if (baseCost.getItem() == Items.EMERALD && result.getItem() != Items.EMERALD) {
+                mappedTrades.putIfAbsent("buy:" + resultId, new ProfessionTrade.Trade("buy:" + resultId, resultId, Math.max(1, result.getCount()), 0.0, null, 1, null, null, 1, null, null, null));
+            }
+            if (result.getItem() == Items.EMERALD && baseCost.getItem() != Items.EMERALD) {
+                mappedTrades.putIfAbsent("sell:" + costId, new ProfessionTrade.Trade("sell:" + costId, costId, Math.max(1, baseCost.getCount()), null, 0.0, 1, null, null, 1, null, null, null));
+            }
+        }
+
+        ProfessionTrade.Trade[] trades = mappedTrades.values().toArray(new ProfessionTrade.Trade[0]);
+        return new ProfessionTrade(professionId, 1, trades, new ProfessionTrade.ServiceOption[0]);
+    }
+
+    private boolean isWithinMerchantProfessionSchedule(ResourceLocation professionId, long dayTime) {
+        var cfg = RegistryHandler.getInstance().getProfessionWorkScheduleConfig();
+        var actions = cfg.getActions(professionId.toString());
+        if (actions == null || actions.isEmpty()) {
+            return true;
+        }
+
+        boolean hasWindowedActions = false;
+        for (var action : actions) {
+            if (action.windowStart() != null && action.windowEnd() != null) {
+                hasWindowedActions = true;
+                if (action.inWindow(dayTime)) {
+                    return true;
+                }
+            }
+        }
+
+        return !hasWindowedActions;
+    }
+
+    private String getProfessionWorkWindowSummary(ResourceLocation professionId) {
+        var cfg = RegistryHandler.getInstance().getProfessionWorkScheduleConfig();
+        var actions = cfg.getActions(professionId.toString());
+        if (actions == null || actions.isEmpty()) {
+            GlobalVillagerScheduleConfig global = RegistryHandler.getInstance().getGlobalVillagerScheduleConfig();
+            return formatWorkWindow(global.getWorkStart(), global.getWorkEnd());
+        }
+
+        for (var action : actions) {
+            if (action.windowStart() != null && action.windowEnd() != null) {
+                return formatWorkWindow(action.windowStart(), action.windowEnd());
+            }
+        }
+
+        GlobalVillagerScheduleConfig global = RegistryHandler.getInstance().getGlobalVillagerScheduleConfig();
+        return formatWorkWindow(global.getWorkStart(), global.getWorkEnd());
+    }
+
+    private String buildMerchantStatusMessage(LivingEntity merchant, ResourceLocation professionId) {
+        String schedule = getProfessionWorkWindowSummary(professionId);
+        BlockPos ws = getAssignedWorkstation(merchant);
+        String wsText = ws == null ? "unassigned" : ws.toShortString();
+        String village = VillageDetector.getRegistry().getVillageName(merchant);
+        return "Schedule: " + schedule + " | Workshop: " + wsText + " | Village: " + village;
     }
 
     private Block getBlockFromRegistry(ResourceLocation blockId) {

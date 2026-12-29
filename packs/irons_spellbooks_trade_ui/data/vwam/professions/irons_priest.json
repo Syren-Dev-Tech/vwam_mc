@@ -1,0 +1,121 @@
+{
+    "profession": "irons_priest",
+    "display_name": "Arcane Priest",
+    "description": "Trades enchanted and arcane materials.",
+    "workstation_block": "irons_spellbooks:scroll_forge",
+    "trades": [
+        {
+            "id": "sell_common_ink",
+            "item": "irons_spellbooks:common_ink",
+            "reputation_sell": 0.0,
+            "level": 1
+        },
+        {
+            "id": "sell_greater_healing_potion",
+            "item": "irons_spellbooks:greater_healing_potion",
+            "reputation_sell": 0.0,
+            "level": 1
+        },
+        {
+            "id": "sell_scroll_magic_missile",
+            "item": "irons_spellbooks:scroll",
+            "output_type": "reflect_static",
+            "output_class": "tech.syren_dev.mod.vwam.integration.TradeOutputHandlers",
+            "output_method": "applyIronsSpellbooksScroll",
+            "output_args": {
+                "spell_id": "irons_spellbooks:magic_missile",
+                "level": 1
+            },
+            "reputation_sell": 0.0,
+            "level": 1
+        },
+        {
+            "id": "sell_scroll_heal",
+            "item": "irons_spellbooks:scroll",
+            "output_type": "reflect_static",
+            "output_class": "tech.syren_dev.mod.vwam.integration.TradeOutputHandlers",
+            "output_method": "applyIronsSpellbooksScroll",
+            "output_args": {
+                "spell_id": "irons_spellbooks:heal",
+                "level": 1
+            },
+            "reputation_sell": 0.0,
+            "level": 1
+        },
+        {
+            "id": "sell_scroll_firebolt",
+            "item": "irons_spellbooks:scroll",
+            "output_type": "reflect_static",
+            "output_class": "tech.syren_dev.mod.vwam.integration.TradeOutputHandlers",
+            "output_method": "applyIronsSpellbooksScroll",
+            "output_args": {
+                "spell_id": "irons_spellbooks:firebolt",
+                "level": 1
+            },
+            "reputation_sell": 0.1,
+            "level": 2
+        },
+        {
+            "id": "sell_scroll_guiding_bolt",
+            "item": "irons_spellbooks:scroll",
+            "output_type": "reflect_static",
+            "output_class": "tech.syren_dev.mod.vwam.integration.TradeOutputHandlers",
+            "output_method": "applyIronsSpellbooksScroll",
+            "output_args": {
+                "spell_id": "irons_spellbooks:guiding_bolt",
+                "level": 1
+            },
+            "reputation_sell": 0.1,
+            "level": 2
+        },
+        {
+            "id": "sell_scroll_blessing_of_life",
+            "item": "irons_spellbooks:scroll",
+            "output_type": "reflect_static",
+            "output_class": "tech.syren_dev.mod.vwam.integration.TradeOutputHandlers",
+            "output_method": "applyIronsSpellbooksScroll",
+            "output_args": {
+                "spell_id": "irons_spellbooks:blessing_of_life",
+                "level": 1
+            },
+            "reputation_sell": 0.2,
+            "level": 3
+        },
+        {
+            "id": "sell_villager_spell_book",
+            "item": "irons_spellbooks:villager_spell_book",
+            "reputation_sell": 0.2,
+            "level": 3
+        },
+        {
+            "id": "sell_furled_map",
+            "item": "irons_spellbooks:furled_map",
+            "reputation_sell": 0.2,
+            "level": 3
+        },
+        {
+            "id": "buy_common_ink",
+            "item": "irons_spellbooks:common_ink",
+            "reputation_buy": 0.0,
+            "level": 1
+        },
+        {
+            "id": "buy_greater_healing_potion",
+            "item": "irons_spellbooks:greater_healing_potion",
+            "reputation_buy": 0.0,
+            "level": 1
+        },
+        {
+            "id": "buy_scroll_generic",
+            "item": "irons_spellbooks:scroll",
+            "reputation_buy": 0.1,
+            "level": 2
+        },
+        {
+            "id": "buy_villager_spell_book",
+            "item": "irons_spellbooks:villager_spell_book",
+            "reputation_buy": 0.2,
+            "level": 3
+        }
+    ]
+}

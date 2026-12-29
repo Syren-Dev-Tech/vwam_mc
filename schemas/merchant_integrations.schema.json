@@ -1,0 +1,40 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/merchant_integrations.schema.json",
+    "title": "VWAM Merchant Integrations",
+    "type": "object",
+    "required": [
+        "merchants"
+    ],
+    "properties": {
+        "merchants": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "entity"
+                ],
+                "properties": {
+                    "entity": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                    },
+                    "profile_prefix": {
+                        "type": "string"
+                    },
+                    "profession_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "use_live_offers": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false
+            }
+        }
+    },
+    "additionalProperties": false
+}

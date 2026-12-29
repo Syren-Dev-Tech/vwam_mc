@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-
+import tech.syren_dev.mod.vwam.data.ProfessionTrade.Trade;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,30 +38,35 @@ public class CustomRegistryManager {
     private GlobalVillagerScheduleConfig globalVillagerScheduleConfig = GlobalVillagerScheduleConfig.defaults();
     private ProfessionWorkScheduleConfig professionWorkScheduleConfig = ProfessionWorkScheduleConfig.defaults();
     private ProfessionProductionRulesConfig professionProductionRulesConfig = ProfessionProductionRulesConfig.defaults();
+    private MerchantIntegrationConfig merchantIntegrationConfig = MerchantIntegrationConfig.defaults();
+    private VillagerLevelRanksConfig villagerLevelRanksConfig = VillagerLevelRanksConfig.defaultConfig();
 
     public void loadDataPacks(ResourceManager resourceManager) {
         LOGGER.debug("Loading custom villager professions, workstations, trades, and village configurations...");
 
         try {
             // Load items first (needed for profession trade lookups)
-            itemRegistry.loadItems();
+            itemRegistry.loadItems(resourceManager);
 
             // Load profession names from registry
-            String[] professionFiles = loadProfessionNamesFromRegistry();
+            String[] professionFiles = loadProfessionNamesFromRegistry(resourceManager);
             String[] workstationFiles = professionFiles; // Same as professions
             String[] villageFiles = {"default"};
 
-            loadProfessions(professionFiles);
-            loadWorkstations(workstationFiles);
-            loadVillageConfigurations(villageFiles);
-            loadVillagerExperienceConfig(); // Load experience configuration
+            loadProfessions(professionFiles, resourceManager);
+            loadWorkstations(workstationFiles, resourceManager);
+            loadVillageConfigurations(villageFiles, resourceManager);
+            loadVillagerExperienceConfig(resourceManager); // Load experience configuration
+            loadVillagerLevelRanksConfig(resourceManager);
+            validateExperienceAndLevelRanksConfig();
             loadNamingConfigs();
             loadVillageEntityConfig();
-            loadWorkshopSpaceConfig();
+            loadWorkshopSpaceConfig(resourceManager);
             loadReputationTriggerConfig();
             loadGlobalVillagerScheduleConfig();
             loadProfessionWorkScheduleConfig();
             loadProfessionProductionRulesConfig();
+            loadMerchantIntegrationConfig(resourceManager);
 
             LOGGER.debug("Loaded {} items, {} professions, {} workstations, {} profession trade sets, {} village configs", itemRegistry.getItemCount(), professions.size(), workstations.size(), professionTrades.size(), villages.size());
         } catch (Exception e) {
@@ -69,21 +74,31 @@ public class CustomRegistryManager {
         }
     }
 
-    private void loadProfessions(String[] professionFiles) {
+    private void loadProfessions(String[] professionFiles, ResourceManager resourceManager) {
         LOGGER.debug("Loading {} professions from JAR...", professionFiles.length);
         int count = 0;
 
         for (String filename : professionFiles) {
             try {
-                String path = "data/vwam/professions/" + filename + ".json";
-                InputStream stream = getClass().getClassLoader().getResourceAsStream(path);
+                InputStream stream = null;
+                if (resourceManager != null) {
+                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "professions/" + filename + ".json");
+                    var opt = resourceManager.getResource(id);
+                    if (opt.isPresent()) {
+                        stream = opt.get().open();
+                    }
+                }
+                if (stream == null) {
+                    String path = "data/vwam/professions/" + filename + ".json";
+                    stream = getClass().getClassLoader().getResourceAsStream(path);
+                }
 
                 if (stream != null) {
                     loadProfessionFromStream(stream, filename);
                     stream.close();
                     count++;
                 } else {
-                    LOGGER.warn("File not found in JAR: {}", path);
+                    LOGGER.warn("Profession file not found: {}", filename);
                 }
             } catch (Exception e) {
                 LOGGER.error("Failed to load profession: {}", filename, e);
@@ -93,21 +108,31 @@ public class CustomRegistryManager {
         LOGGER.debug("Successfully loaded {} out of {} professions", count, professionFiles.length);
     }
 
-    private void loadWorkstations(String[] workstationFiles) {
+    private void loadWorkstations(String[] workstationFiles, ResourceManager resourceManager) {
         LOGGER.debug("Loading {} workstations from JAR...", workstationFiles.length);
         int count = 0;
 
         for (String filename : workstationFiles) {
             try {
-                String path = "data/vwam/workstations/" + filename + ".json";
-                InputStream stream = getClass().getClassLoader().getResourceAsStream(path);
+                InputStream stream = null;
+                if (resourceManager != null) {
+                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "workstations/" + filename + ".json");
+                    var opt = resourceManager.getResource(id);
+                    if (opt.isPresent()) {
+                        stream = opt.get().open();
+                    }
+                }
+                if (stream == null) {
+                    String path = "data/vwam/workstations/" + filename + ".json";
+                    stream = getClass().getClassLoader().getResourceAsStream(path);
+                }
 
                 if (stream != null) {
                     loadWorkstationFromStream(stream, filename);
                     stream.close();
                     count++;
                 } else {
-                    LOGGER.warn("File not found in JAR: {}", path);
+                    LOGGER.warn("Workstation file not found: {}", filename);
                 }
             } catch (Exception e) {
                 LOGGER.error("Failed to load workstation: {}", filename, e);
@@ -117,21 +142,31 @@ public class CustomRegistryManager {
         LOGGER.debug("Successfully loaded {} out of {} workstations", count, workstationFiles.length);
     }
 
-    private void loadVillageConfigurations(String[] villageFiles) {
+    private void loadVillageConfigurations(String[] villageFiles, ResourceManager resourceManager) {
         LOGGER.debug("Loading {} village configs from JAR...", villageFiles.length);
         int count = 0;
 
         for (String filename : villageFiles) {
             try {
-                String path = "data/vwam/villages/" + filename + ".json";
-                InputStream stream = getClass().getClassLoader().getResourceAsStream(path);
+                InputStream stream = null;
+                if (resourceManager != null) {
+                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "villages/" + filename + ".json");
+                    var opt = resourceManager.getResource(id);
+                    if (opt.isPresent()) {
+                        stream = opt.get().open();
+                    }
+                }
+                if (stream == null) {
+                    String path = "data/vwam/villages/" + filename + ".json";
+                    stream = getClass().getClassLoader().getResourceAsStream(path);
+                }
 
                 if (stream != null) {
                     loadVillageConfigurationFromStream(stream, filename);
                     stream.close();
                     count++;
                 } else {
-                    LOGGER.warn("File not found in JAR: {}", path);
+                    LOGGER.warn("Village config file not found: {}", filename);
                 }
             } catch (Exception e) {
                 LOGGER.error("Failed to load village config: {}", filename, e);
@@ -143,76 +178,88 @@ public class CustomRegistryManager {
 
     private void loadProfessionFromStream(InputStream stream, String filename) throws IOException {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-
             JsonElement element = JsonParser.parseReader(reader);
-            if (element.isJsonObject()) {
-                JsonObject json = element.getAsJsonObject();
-                ResourceLocation professionId = ResourceLocation.fromNamespaceAndPath("vwam", filename);
+            if (!element.isJsonObject()) {
+                return;
+            }
 
-                CustomProfession profession = CustomProfession.fromJson(professionId, json);
-                if (profession.isEnabled()) {
-                    professions.put(professionId, profession);
+            JsonObject json = element.getAsJsonObject();
+            ResourceLocation professionId = ResourceLocation.fromNamespaceAndPath("vwam", filename);
+            CustomProfession profession = CustomProfession.fromJson(professionId, json);
+            if (!profession.isEnabled()) {
+                return;
+            }
 
-                    // Extract trades from profession JSON (new unified format)
-                    if (json.has("trades")) {
-                        Map<Integer, ProfessionTrade> tradesByLevel = new HashMap<>();
-                        
-                        // Parse all trades and find the maximum level
-                        ProfessionTrade allTrades = ProfessionTrade.fromJson(professionId, 1, json);
-                        int maxLevel = 1;
-                        for (ProfessionTrade.Trade t : allTrades.getTrades()) {
-                            if (t.level > maxLevel) {
-                                maxLevel = t.level;
-                            }
-                        }
-                        
-                        // For each level, create a ProfessionTrade containing trades up to that level
-                        JsonArray tradesArray = json.getAsJsonArray("trades");
-                        for (int level = 1; level <= maxLevel; level++) {
-                            // Filter trades to only include those available at or below this level
-                            com.google.gson.JsonArray filteredTrades = new com.google.gson.JsonArray();
-                            for (int i = 0; i < tradesArray.size(); i++) {
-                                com.google.gson.JsonObject tradeObj = tradesArray.get(i).getAsJsonObject();
-                                int tradeLevel = tradeObj.has("level") ? tradeObj.get("level").getAsInt() : 1;
-                                if (tradeLevel <= level) {
-                                    filteredTrades.add(tradeObj);
-                                }
-                            }
-                            
-                            // Create a modified JSON object with filtered trades
-                            com.google.gson.JsonObject levelJson = new com.google.gson.JsonObject();
-                            for (String key : json.keySet()) {
-                                if (!key.equals("trades")) {
-                                    levelJson.add(key, json.get(key));
-                                }
-                            }
-                            levelJson.add("trades", filteredTrades);
-                            
-                            // Create ProfessionTrade for this level
-                            ProfessionTrade trade = ProfessionTrade.fromJson(professionId, level, levelJson);
-                            tradesByLevel.put(level, trade);
-                        }
-                        
-                        professionTrades.put(professionId, tradesByLevel);
+            professions.put(professionId, profession);
+            loadProfessionTrades(professionId, json);
+        }
+    }
 
-                        int totalTrades = json.getAsJsonArray("trades").size();
-                        int buyCount = (int) java.util.Arrays.stream(allTrades.getTrades()).filter(t -> t.canBuyFromVillager()).count();
-                        int sellCount = (int) java.util.Arrays.stream(allTrades.getTrades()).filter(t -> t.canSellToVillager()).count();
-                        LOGGER.debug("  ✓ Loaded profession: {} (levels 1-{}, {} buy, {} sell trades)", professionId, maxLevel, buyCount, sellCount);
-                    } else if (json.has("buy_trades") || json.has("sell_trades")) {
-                        // Fallback for old format (backward compatibility)
-                        LOGGER.warn("  ! Profession {} uses old format (buy_trades/sell_trades), please migrate", professionId);
-                        Map<Integer, ProfessionTrade> tradesByLevel = new HashMap<>();
-                        ProfessionTrade trade = ProfessionTrade.fromJson(professionId, 1, json);
-                        // For old format, only provide level 1 trades
-                        tradesByLevel.put(1, trade);
-                        professionTrades.put(professionId, tradesByLevel);
-                    } else {
-                        LOGGER.debug("  ✓ Loaded profession: {} (no trades)", professionId);
-                    }
-                }
+    private void loadProfessionTrades(ResourceLocation professionId, JsonObject json) {
+        if (json.has(DataKeys.ProfessionFile.TRADES)) {
+            loadUnifiedProfessionTrades(professionId, json);
+        } else if (json.has(DataKeys.ProfessionFile.BUY_TRADES) || json.has(DataKeys.ProfessionFile.SELL_TRADES)) {
+            LOGGER.warn("  ! Profession {} uses old format (buy_trades/sell_trades), please migrate", professionId);
+            Map<Integer, ProfessionTrade> tradesByLevel = new HashMap<>();
+            tradesByLevel.put(1, ProfessionTrade.fromJson(professionId, 1, json));
+            professionTrades.put(professionId, tradesByLevel);
+        } else {
+            LOGGER.debug("  ✓ Loaded profession: {} (no trades)", professionId);
+        }
+    }
+
+    private void loadUnifiedProfessionTrades(ResourceLocation professionId, JsonObject json) {
+        ProfessionTrade allTrades = ProfessionTrade.fromJson(professionId, 1, json);
+        int maxLevel = findMaximumTradeLevel(allTrades);
+        JsonArray tradesArray = json.getAsJsonArray(DataKeys.ProfessionFile.TRADES);
+        Map<Integer, ProfessionTrade> tradesByLevel = new HashMap<>();
+
+        for (int level = 1; level <= maxLevel; level++) {
+            JsonObject levelJson = copyProfessionJsonWithoutTrades(json);
+            levelJson.add(DataKeys.ProfessionFile.TRADES, filterTradesAtLevel(tradesArray, level));
+            tradesByLevel.put(level, ProfessionTrade.fromJson(professionId, level, levelJson));
+        }
+
+        professionTrades.put(professionId, tradesByLevel);
+        logProfessionTradeSummary(professionId, allTrades, maxLevel);
+    }
+
+    private int findMaximumTradeLevel(ProfessionTrade allTrades) {
+        int maxLevel = 1;
+        for (ProfessionTrade.Trade trade : allTrades.getTrades()) {
+            if (trade.level > maxLevel) {
+                maxLevel = trade.level;
             }
         }
+        return maxLevel;
+    }
+
+    private JsonArray filterTradesAtLevel(JsonArray tradesArray, int level) {
+        JsonArray filteredTrades = new JsonArray();
+        for (int i = 0; i < tradesArray.size(); i++) {
+            JsonObject tradeObject = tradesArray.get(i).getAsJsonObject();
+            int tradeLevel = tradeObject.has(DataKeys.Trade.LEVEL) ? tradeObject.get(DataKeys.Trade.LEVEL).getAsInt() : 1;
+            if (tradeLevel <= level) {
+                filteredTrades.add(tradeObject);
+            }
+        }
+        return filteredTrades;
+    }
+
+    private JsonObject copyProfessionJsonWithoutTrades(JsonObject json) {
+        JsonObject levelJson = new JsonObject();
+        for (String key : json.keySet()) {
+            if (!key.equals(DataKeys.ProfessionFile.TRADES)) {
+                levelJson.add(key, json.get(key));
+            }
+        }
+        return levelJson;
+    }
+
+    private void logProfessionTradeSummary(ResourceLocation professionId, ProfessionTrade allTrades, int maxLevel) {
+        int buyCount = (int) Arrays.stream(allTrades.getTrades()).filter(Trade::canBuyFromVillager).count();
+        int sellCount = (int) Arrays.stream(allTrades.getTrades()).filter(Trade::canSellToVillager).count();
+        LOGGER.debug("  ✓ Loaded profession: {} (levels 1-{}, {} buy, {} sell trades)", professionId, maxLevel, buyCount, sellCount);
     }
 
     private void loadWorkstationFromStream(InputStream stream, String filename) throws IOException {
@@ -277,7 +324,17 @@ public class CustomRegistryManager {
         if (trades == null) {
             return Optional.empty();
         }
-        return Optional.ofNullable(trades.get(level));
+        ProfessionTrade direct = trades.get(level);
+        if (direct != null) {
+            return Optional.of(direct);
+        }
+        // Fallback to level 1 for dynamically-registered merchants.
+        return Optional.ofNullable(trades.get(1));
+    }
+
+    public void registerTransientProfessionTrade(ResourceLocation professionId, ProfessionTrade trade) {
+        Map<Integer, ProfessionTrade> byLevel = professionTrades.computeIfAbsent(professionId, k -> new HashMap<>());
+        byLevel.put(trade.getLevel(), trade);
     }
 
     public Map<Integer, ProfessionTrade> getAllProfessionTrades(ResourceLocation professionId) {
@@ -311,52 +368,95 @@ public class CustomRegistryManager {
     /**
      * Load the list of profession names from the professions registry JSON file. This allows users to define custom professions without recompiling the mod.
      */
-    private String[] loadProfessionNamesFromRegistry() {
+    private String[] loadProfessionNamesFromRegistry(ResourceManager resourceManager) {
         try {
-            String path = "data/vwam/professions.json";
-            InputStream stream = getClass().getClassLoader().getResourceAsStream(path);
+            Set<String> merged = new LinkedHashSet<>();
 
-            if (stream == null) {
-                LOGGER.warn("Profession registry not found at {}, using empty list", path);
-                return new String[0];
-            }
+            loadBundledProfessions(merged);
+            loadDatapackProfessions(resourceManager, merged);
 
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                JsonElement element = JsonParser.parseReader(reader);
-                if (element.isJsonObject()) {
-                    JsonObject json = element.getAsJsonObject();
-                    if (json.has("professions")) {
-                        JsonArray profArray = json.getAsJsonArray("professions");
-                        String[] professions = new String[profArray.size()];
-                        for (int i = 0; i < profArray.size(); i++) {
-                            professions[i] = profArray.get(i).getAsString();
-                        }
-                        LOGGER.debug("Loaded profession registry with {} professions", professions.length);
-                        return professions;
-                    }
-                }
-            }
+            LOGGER.debug("Loaded profession registry with {} professions", merged.size());
+            return merged.toArray(new String[0]);
         } catch (Exception e) {
             LOGGER.error("Failed to load profession registry", e);
         }
         return new String[0];
     }
 
+    private void loadBundledProfessions(Set<String> professions) {
+        String path = "data/vwam/professions.json";
+        InputStream stream = getClass().getClassLoader().getResourceAsStream(path);
+        if (stream == null) {
+            return;
+        }
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            addProfessions(JsonParser.parseReader(reader), professions);
+        } catch (Exception e) {
+            LOGGER.error("Failed to load bundled profession registry", e);
+        }
+    }
+
+    private void loadDatapackProfessions(ResourceManager resourceManager, Set<String> professions) {
+        if (resourceManager == null) {
+            return;
+        }
+
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "professions.json");
+        var resource = resourceManager.getResource(id);
+        if (resource.isEmpty()) {
+            return;
+        }
+
+        try (InputStream stream = resource.get().open(); BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            addProfessions(JsonParser.parseReader(reader), professions);
+        } catch (Exception e) {
+            LOGGER.error("Failed to load datapack profession registry", e);
+        }
+    }
+
+    private void addProfessions(JsonElement element, Set<String> professions) {
+        if (!element.isJsonObject()) {
+            return;
+        }
+
+        JsonObject json = element.getAsJsonObject();
+        if (!json.has(DataKeys.ProfessionRegistryFile.PROFESSIONS)) {
+            return;
+        }
+
+        JsonArray professionArray = json.getAsJsonArray(DataKeys.ProfessionRegistryFile.PROFESSIONS);
+        for (JsonElement profession : professionArray) {
+            professions.add(profession.getAsString());
+        }
+    }
+
     /**
      * Load villager experience configuration from default.json
      */
-    private void loadVillagerExperienceConfig() {
+    private void loadVillagerExperienceConfig(ResourceManager resourceManager) {
         LOGGER.debug("Loading villager experience configuration...");
         try {
+            InputStream stream = null;
+            if (resourceManager != null) {
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "villager_experience/default.json");
+                var opt = resourceManager.getResource(id);
+                if (opt.isPresent()) {
+                    stream = opt.get().open();
+                }
+            }
+
             String path = "data/vwam/villager_experience/default.json";
-            InputStream stream = getClass().getClassLoader().getResourceAsStream(path);
+            if (stream == null) {
+                stream = getClass().getClassLoader().getResourceAsStream(path);
+            }
 
             if (stream == null) {
                 LOGGER.warn("Villager experience config not found at {}, using defaults", path);
                 return;
             }
 
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            try (InputStream closeable = stream; BufferedReader reader = new BufferedReader(new InputStreamReader(closeable, StandardCharsets.UTF_8))) {
                 JsonElement element = JsonParser.parseReader(reader);
                 if (element.isJsonObject()) {
                     JsonObject json = element.getAsJsonObject();
@@ -367,6 +467,56 @@ public class CustomRegistryManager {
             }
         } catch (Exception e) {
             LOGGER.error("Failed to load villager experience config", e);
+        }
+    }
+
+    private void loadVillagerLevelRanksConfig(ResourceManager resourceManager) {
+        String path = "data/vwam/villager_levels/default.json";
+
+        try {
+            InputStream stream = null;
+            if (resourceManager != null) {
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "villager_levels/default.json");
+                var opt = resourceManager.getResource(id);
+                if (opt.isPresent()) {
+                    stream = opt.get().open();
+                }
+            }
+            if (stream == null) {
+                stream = getClass().getClassLoader().getResourceAsStream(path);
+            }
+
+            if (stream == null) {
+                LOGGER.debug("Villager level ranks config not found at {}, using defaults", path);
+                villagerLevelRanksConfig = VillagerLevelRanksConfig.defaultConfig();
+                RegistryHandler.setVillagerLevelRanksConfig(villagerLevelRanksConfig);
+                return;
+            }
+
+            try (InputStream closeable = stream; BufferedReader reader = new BufferedReader(new InputStreamReader(closeable, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                VillagerLevelRanksConfig loaded = VillagerLevelRanksConfig.fromJson(element);
+                if (loaded.getRankCount() < VillagerLevelRanksConfig.MIN_RANK_COUNT) {
+                    LOGGER.warn("Villager level ranks requires at least {} entries, using defaults", VillagerLevelRanksConfig.MIN_RANK_COUNT);
+                    loaded = VillagerLevelRanksConfig.defaultConfig();
+                }
+                villagerLevelRanksConfig = loaded;
+                RegistryHandler.setVillagerLevelRanksConfig(villagerLevelRanksConfig);
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load villager level ranks config", e);
+            villagerLevelRanksConfig = VillagerLevelRanksConfig.defaultConfig();
+            RegistryHandler.setVillagerLevelRanksConfig(villagerLevelRanksConfig);
+        }
+    }
+
+    private void validateExperienceAndLevelRanksConfig() {
+        VillagerExperienceConfig exp = RegistryHandler.getVillagerExperienceConfig();
+        int rankCount = villagerLevelRanksConfig.getRankCount();
+        if (rankCount > exp.getMaxLevel()) {
+            VillagerExperienceConfig adjusted = new VillagerExperienceConfig(rankCount, exp.getBaseXP(), exp.getExponent(), exp.getXpPerTrade());
+            RegistryHandler.setVillagerExperienceConfig(adjusted);
+            LOGGER.warn("Villager level ranks define {} tiers but max_level is {}. Adjusting max_level to {}.", rankCount, exp.getMaxLevel(), rankCount);
         }
     }
 
@@ -434,7 +584,25 @@ public class CustomRegistryManager {
         villageEntityConfig = VillageEntityConfig.defaultConfig();
     }
 
-    private void loadWorkshopSpaceConfig() {
+    private void loadWorkshopSpaceConfig(ResourceManager resourceManager) {
+        if (resourceManager != null) {
+            try {
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "workshop_space/default.json");
+                var opt = resourceManager.getResource(id);
+                if (opt.isPresent()) {
+                    try (InputStream stream = opt.get().open(); BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        JsonElement element = JsonParser.parseReader(reader);
+                        if (element.isJsonObject()) {
+                            workshopSpaceConfig = WorkshopSpaceConfig.fromJson(element.getAsJsonObject());
+                            return;
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                LOGGER.error("Failed to load workshop space config from datapacks", e);
+            }
+        }
+
         String path = "data/vwam/workshop_space/default.json";
         try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
             if (stream == null) {
@@ -539,6 +707,45 @@ public class CustomRegistryManager {
         professionProductionRulesConfig = ProfessionProductionRulesConfig.defaults();
     }
 
+    private void loadMerchantIntegrationConfig(ResourceManager resourceManager) {
+        // Datapack first (so external packs can define integrations without code changes)
+        if (resourceManager != null) {
+            try {
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("vwam", "merchant_integrations/default.json");
+                var opt = resourceManager.getResource(id);
+                if (opt.isPresent()) {
+                    try (InputStream stream = opt.get().open(); BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        JsonElement element = JsonParser.parseReader(reader);
+                        if (element.isJsonObject()) {
+                            merchantIntegrationConfig = MerchantIntegrationConfig.fromJson(element.getAsJsonObject());
+                            return;
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                LOGGER.error("Failed to load merchant integration config from datapacks", e);
+            }
+        }
+
+        String path = "data/vwam/merchant_integrations/default.json";
+        try (InputStream stream = getClass().getClassLoader().getResourceAsStream(path)) {
+            if (stream == null) {
+                merchantIntegrationConfig = MerchantIntegrationConfig.defaults();
+                return;
+            }
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                JsonElement element = JsonParser.parseReader(reader);
+                if (element.isJsonObject()) {
+                    merchantIntegrationConfig = MerchantIntegrationConfig.fromJson(element.getAsJsonObject());
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load merchant integration config", e);
+        }
+        merchantIntegrationConfig = MerchantIntegrationConfig.defaults();
+    }
+
     public VillagerNameConfig getVillagerNameConfig() {
         return villagerNameConfig;
     }
@@ -571,6 +778,14 @@ public class CustomRegistryManager {
         return professionProductionRulesConfig;
     }
 
+    public MerchantIntegrationConfig getMerchantIntegrationConfig() {
+        return merchantIntegrationConfig;
+    }
+
+    public VillagerLevelRanksConfig getVillagerLevelRanksConfig() {
+        return villagerLevelRanksConfig;
+    }
+
     /**
      * Get the item registry
      */
@@ -592,5 +807,9 @@ public class CustomRegistryManager {
         globalVillagerScheduleConfig = GlobalVillagerScheduleConfig.defaults();
         professionWorkScheduleConfig = ProfessionWorkScheduleConfig.defaults();
         professionProductionRulesConfig = ProfessionProductionRulesConfig.defaults();
+        merchantIntegrationConfig = MerchantIntegrationConfig.defaults();
+        villagerLevelRanksConfig = VillagerLevelRanksConfig.defaultConfig();
+        RegistryHandler.setVillagerExperienceConfig(new VillagerExperienceConfig());
+        RegistryHandler.setVillagerLevelRanksConfig(villagerLevelRanksConfig);
     }
 }

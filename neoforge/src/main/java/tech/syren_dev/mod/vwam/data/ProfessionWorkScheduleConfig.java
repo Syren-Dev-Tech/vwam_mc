@@ -54,11 +54,11 @@ public class ProfessionWorkScheduleConfig {
             return defaults();
         }
 
-        List<WorkAction> defaultActions = parseActions(json.getAsJsonArray("default_actions"));
+        List<WorkAction> defaultActions = parseActions(json.getAsJsonArray(DataKeys.ProfessionWorkScheduleFile.DEFAULT_ACTIONS));
         Map<String, List<WorkAction>> byProfession = new HashMap<>();
 
-        if (json.has("professions") && json.get("professions").isJsonObject()) {
-            JsonObject obj = json.getAsJsonObject("professions");
+        if (json.has(DataKeys.ProfessionWorkScheduleFile.PROFESSIONS) && json.get(DataKeys.ProfessionWorkScheduleFile.PROFESSIONS).isJsonObject()) {
+            JsonObject obj = json.getAsJsonObject(DataKeys.ProfessionWorkScheduleFile.PROFESSIONS);
             for (Map.Entry<String, JsonElement> e : obj.entrySet()) {
                 if (e.getValue().isJsonArray()) {
                     byProfession.put(e.getKey(), parseActions(e.getValue().getAsJsonArray()));
@@ -84,15 +84,15 @@ public class ProfessionWorkScheduleConfig {
                 continue;
             }
             JsonObject obj = arr.get(i).getAsJsonObject();
-            String id = obj.has("id") ? obj.get("id").getAsString() : "action_" + i;
-            String type = obj.has("type") ? obj.get("type").getAsString() : "produce_item";
-            String item = obj.has("item") ? obj.get("item").getAsString() : "minecraft:wheat";
-            int amount = obj.has("amount") ? Math.max(1, obj.get("amount").getAsInt()) : 1;
-            int interval = obj.has("interval_ticks") ? Math.max(1, obj.get("interval_ticks").getAsInt()) : 600;
-            int minLevel = obj.has("min_level") ? Math.max(1, obj.get("min_level").getAsInt()) : 1;
-            int maxLevel = obj.has("max_level") ? Math.max(minLevel, obj.get("max_level").getAsInt()) : 5;
-            Integer start = obj.has("work_window_start") ? obj.get("work_window_start").getAsInt() : null;
-            Integer end = obj.has("work_window_end") ? obj.get("work_window_end").getAsInt() : null;
+            String id = obj.has(DataKeys.ProfessionWorkScheduleFile.ID) ? obj.get(DataKeys.ProfessionWorkScheduleFile.ID).getAsString() : "action_" + i;
+            String type = obj.has(DataKeys.ProfessionWorkScheduleFile.TYPE) ? obj.get(DataKeys.ProfessionWorkScheduleFile.TYPE).getAsString() : "produce_item";
+            String item = obj.has(DataKeys.ProfessionWorkScheduleFile.ITEM) ? obj.get(DataKeys.ProfessionWorkScheduleFile.ITEM).getAsString() : "minecraft:wheat";
+            int amount = obj.has(DataKeys.ProfessionWorkScheduleFile.AMOUNT) ? Math.max(1, obj.get(DataKeys.ProfessionWorkScheduleFile.AMOUNT).getAsInt()) : 1;
+            int interval = obj.has(DataKeys.ProfessionWorkScheduleFile.INTERVAL_TICKS) ? Math.max(1, obj.get(DataKeys.ProfessionWorkScheduleFile.INTERVAL_TICKS).getAsInt()) : 600;
+            int minLevel = obj.has(DataKeys.ProfessionWorkScheduleFile.MIN_LEVEL) ? Math.max(1, obj.get(DataKeys.ProfessionWorkScheduleFile.MIN_LEVEL).getAsInt()) : 1;
+            int maxLevel = obj.has(DataKeys.ProfessionWorkScheduleFile.MAX_LEVEL) ? Math.max(minLevel, obj.get(DataKeys.ProfessionWorkScheduleFile.MAX_LEVEL).getAsInt()) : 5;
+            Integer start = obj.has(DataKeys.ProfessionWorkScheduleFile.WORK_WINDOW_START) ? obj.get(DataKeys.ProfessionWorkScheduleFile.WORK_WINDOW_START).getAsInt() : null;
+            Integer end = obj.has(DataKeys.ProfessionWorkScheduleFile.WORK_WINDOW_END) ? obj.get(DataKeys.ProfessionWorkScheduleFile.WORK_WINDOW_END).getAsInt() : null;
 
             out.add(new WorkAction(id, type, item, amount, interval, minLevel, maxLevel, start, end));
         }

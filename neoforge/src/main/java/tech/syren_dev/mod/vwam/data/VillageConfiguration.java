@@ -80,37 +80,37 @@ public class VillageConfiguration {
     }
 
     public static VillageConfiguration fromJson(ResourceLocation villageId, JsonObject json) {
-        String displayName = json.has("display_name") ? json.get("display_name").getAsString() : villageId.getPath();
+        String displayName = json.has(DataKeys.VillageFile.DISPLAY_NAME) ? json.get(DataKeys.VillageFile.DISPLAY_NAME).getAsString() : villageId.getPath();
 
         // Stockpile config
-        int baseStock = json.has("base_stock_amount") ? json.get("base_stock_amount").getAsInt() : 64;
-        float demandThresh = json.has("demand_threshold") ? json.get("demand_threshold").getAsFloat() : 0.25f;
-        float surplusThresh = json.has("surplus_threshold") ? json.get("surplus_threshold").getAsFloat() : 0.75f;
-        float demandMult = json.has("demand_price_multiplier") ? json.get("demand_price_multiplier").getAsFloat() : 1.5f;
-        float surplusMult = json.has("surplus_price_multiplier") ? json.get("surplus_price_multiplier").getAsFloat() : 0.5f;
+        int baseStock = json.has(DataKeys.VillageFile.BASE_STOCK_AMOUNT) ? json.get(DataKeys.VillageFile.BASE_STOCK_AMOUNT).getAsInt() : 64;
+        float demandThresh = json.has(DataKeys.VillageFile.DEMAND_THRESHOLD) ? json.get(DataKeys.VillageFile.DEMAND_THRESHOLD).getAsFloat() : 0.25f;
+        float surplusThresh = json.has(DataKeys.VillageFile.SURPLUS_THRESHOLD) ? json.get(DataKeys.VillageFile.SURPLUS_THRESHOLD).getAsFloat() : 0.75f;
+        float demandMult = json.has(DataKeys.VillageFile.DEMAND_PRICE_MULTIPLIER) ? json.get(DataKeys.VillageFile.DEMAND_PRICE_MULTIPLIER).getAsFloat() : 1.5f;
+        float surplusMult = json.has(DataKeys.VillageFile.SURPLUS_PRICE_MULTIPLIER) ? json.get(DataKeys.VillageFile.SURPLUS_PRICE_MULTIPLIER).getAsFloat() : 0.5f;
 
         // Reputation config
-        float initRep = json.has("initial_reputation") ? json.get("initial_reputation").getAsFloat() : 0.0f;
-        float maxRep = json.has("max_reputation") ? json.get("max_reputation").getAsFloat() : 1.0f;
-        float minRep = json.has("min_reputation") ? json.get("min_reputation").getAsFloat() : -1.0f;
-        float tradeRepGain = json.has("trade_reputation_gain") ? json.get("trade_reputation_gain").getAsFloat() : 0.05f;
-        float hostileThresh = json.has("hostile_threshold") ? json.get("hostile_threshold").getAsFloat() : -0.5f;
-        float friendlyThresh = json.has("friendly_threshold") ? json.get("friendly_threshold").getAsFloat() : 0.5f;
-        float discountPerStep = json.has("trade_discount_per_step") ? json.get("trade_discount_per_step").getAsFloat() : 0.1f;
+        float initRep = json.has(DataKeys.VillageFile.INITIAL_REPUTATION) ? json.get(DataKeys.VillageFile.INITIAL_REPUTATION).getAsFloat() : 0.0f;
+        float maxRep = json.has(DataKeys.VillageFile.MAX_REPUTATION) ? json.get(DataKeys.VillageFile.MAX_REPUTATION).getAsFloat() : 1.0f;
+        float minRep = json.has(DataKeys.VillageFile.MIN_REPUTATION) ? json.get(DataKeys.VillageFile.MIN_REPUTATION).getAsFloat() : -1.0f;
+        float tradeRepGain = json.has(DataKeys.VillageFile.TRADE_REPUTATION_GAIN) ? json.get(DataKeys.VillageFile.TRADE_REPUTATION_GAIN).getAsFloat() : 0.05f;
+        float hostileThresh = json.has(DataKeys.VillageFile.HOSTILE_THRESHOLD) ? json.get(DataKeys.VillageFile.HOSTILE_THRESHOLD).getAsFloat() : -0.5f;
+        float friendlyThresh = json.has(DataKeys.VillageFile.FRIENDLY_THRESHOLD) ? json.get(DataKeys.VillageFile.FRIENDLY_THRESHOLD).getAsFloat() : 0.5f;
+        float discountPerStep = json.has(DataKeys.VillageFile.TRADE_DISCOUNT_PER_STEP) ? json.get(DataKeys.VillageFile.TRADE_DISCOUNT_PER_STEP).getAsFloat() : 0.1f;
 
         // Production config
-        float heroMult = json.has("hero_buff_multiplier") ? json.get("hero_buff_multiplier").getAsFloat() : 2.0f;
-        int heroDuration = json.has("hero_buff_duration_hours") ? json.get("hero_buff_duration_hours").getAsInt() : 24;
+        float heroMult = json.has(DataKeys.VillageFile.HERO_BUFF_MULTIPLIER) ? json.get(DataKeys.VillageFile.HERO_BUFF_MULTIPLIER).getAsFloat() : 2.0f;
+        int heroDuration = json.has(DataKeys.VillageFile.HERO_BUFF_DURATION_HOURS) ? json.get(DataKeys.VillageFile.HERO_BUFF_DURATION_HOURS).getAsInt() : 24;
 
         // Detection config
-        int villageDetectionRadius = json.has("village_detection_radius")
-                ? json.get("village_detection_radius").getAsInt()
+        int villageDetectionRadius = json.has(DataKeys.VillageFile.VILLAGE_DETECTION_RADIUS)
+                ? json.get(DataKeys.VillageFile.VILLAGE_DETECTION_RADIUS).getAsInt()
                 : 160;
 
-        boolean randomVillagerNamesEnabled = !json.has("enable_random_villager_names")
-                || json.get("enable_random_villager_names").getAsBoolean();
-        boolean randomVillageNamesEnabled = !json.has("enable_random_village_names")
-                || json.get("enable_random_village_names").getAsBoolean();
+        boolean randomVillagerNamesEnabled = !json.has(DataKeys.VillageFile.ENABLE_RANDOM_VILLAGER_NAMES)
+                || json.get(DataKeys.VillageFile.ENABLE_RANDOM_VILLAGER_NAMES).getAsBoolean();
+        boolean randomVillageNamesEnabled = !json.has(DataKeys.VillageFile.ENABLE_RANDOM_VILLAGE_NAMES)
+                || json.get(DataKeys.VillageFile.ENABLE_RANDOM_VILLAGE_NAMES).getAsBoolean();
 
         return new VillageConfiguration(
                 villageId,

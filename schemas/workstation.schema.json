@@ -1,0 +1,22 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/workstation.schema.json",
+    "title": "VWAM Workstation Definition",
+    "type": "object",
+    "required": [
+        "block"
+    ],
+    "properties": {
+        "block": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+        },
+        "display_name": {
+            "type": "string"
+        },
+        "is_poi": {
+            "type": "boolean"
+        }
+    },
+    "additionalProperties": true
+}

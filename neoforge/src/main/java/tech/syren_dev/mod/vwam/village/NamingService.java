@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -77,6 +78,26 @@ public final class NamingService {
         LOGGER.debug("Assigned child villager name '{}' to villager {} (parents: {}, {})", full, child.getId(), parentA.getId(), parentB.getId());
     }
 
+    public static void assignRandomVillageEntityNameIfNeeded(LivingEntity entity) {
+        if (entity instanceof Villager villager) {
+            assignRandomVillagerNameIfNeeded(villager);
+            return;
+        }
+        if (entity.hasCustomName()) {
+            return;
+        }
+        if (!isRandomVillageEntityNamingEnabled(entity)) {
+            return;
+        }
+
+        VillagerNameConfig config = RegistryHandler.getInstance().getVillagerNameConfig();
+        Random random = new Random(entity.getUUID().getLeastSignificantBits() ^ entity.getUUID().getMostSignificantBits());
+        String name = config.randomFirstName(random) + " " + config.randomLastName(random);
+        entity.setCustomName(Component.literal(name));
+        entity.setCustomNameVisible(false);
+        LOGGER.debug("Assigned random village-entity name '{}' to entity {} ({})", name, entity.getId(), entity.getType());
+    }
+
     public static String generateVillageName(ServerLevel level, BlockPos center, String fallback) {
         VillageConfiguration defaultConfig = RegistryHandler.getInstance()
                 .getVillageConfiguration(ResourceLocation.fromNamespaceAndPath("vwam", "default"))
@@ -136,6 +157,18 @@ public final class NamingService {
 
     private static boolean isRandomVillagerNamingEnabled(Villager villager) {
         String villageId = VillageDetector.getVillageId(villager);
+        VillageConfiguration config = null;
+        if (villageId != null && !villageId.isEmpty()) {
+            config = RegistryHandler.getInstance().getVillageConfiguration(ResourceLocation.fromNamespaceAndPath("vwam", villageId)).orElse(null);
+        }
+        if (config == null) {
+            config = RegistryHandler.getInstance().getVillageConfiguration(ResourceLocation.fromNamespaceAndPath("vwam", "default")).orElse(null);
+        }
+        return config == null || config.isRandomVillagerNamesEnabled();
+    }
+
+    private static boolean isRandomVillageEntityNamingEnabled(LivingEntity entity) {
+        String villageId = VillageLocationRegistry.getInstance().getVillageId(entity);
         VillageConfiguration config = null;
         if (villageId != null && !villageId.isEmpty()) {
             config = RegistryHandler.getInstance().getVillageConfiguration(ResourceLocation.fromNamespaceAndPath("vwam", villageId)).orElse(null);
@@ -214,18 +247,10 @@ public final class NamingService {
     }
 
     private static String toRoman(int value) {
-        return switch (value) {
-            case 2 -> "II";
-            case 3 -> "III";
-            case 4 -> "IV";
-            case 5 -> "V";
-            case 6 -> "VI";
-            case 7 -> "VII";
-            case 8 -> "VIII";
-            case 9 -> "IX";
-            case 10 -> "X";
-            default -> "II";
-        };
+        if (value < 2) {
+            return "II";
+        }
+        return tech.syren_dev.mod.vwam.villager.RomanNumerals.toRoman(value);
     }
 
     private static class ParsedName {
@@ -264,18 +289,7 @@ public final class NamingService {
         }
 
         private static int romanToInt(String roman) {
-            return switch (roman.toUpperCase(Locale.ROOT)) {
-                case "II" -> 2;
-                case "III" -> 3;
-                case "IV" -> 4;
-                case "V" -> 5;
-                case "VI" -> 6;
-                case "VII" -> 7;
-                case "VIII" -> 8;
-                case "IX" -> 9;
-                case "X" -> 10;
-                default -> 0;
-            };
+            return tech.syren_dev.mod.vwam.villager.RomanNumerals.fromRoman(roman);
         }
     }
 }

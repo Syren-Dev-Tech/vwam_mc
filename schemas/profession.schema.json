@@ -1,0 +1,157 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/profession.schema.json",
+    "title": "VWAM Profession Definition",
+    "type": "object",
+    "required": [
+        "workstation_block"
+    ],
+    "properties": {
+        "profession": {
+            "type": "string"
+        },
+        "display_name": {
+            "type": "string"
+        },
+        "description": {
+            "type": "string"
+        },
+        "workstation_block": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+        },
+        "enabled": {
+            "type": "boolean"
+        },
+        "level": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "trades": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/trade"
+            }
+        },
+        "buy_trades": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/legacyTrade"
+            }
+        },
+        "sell_trades": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/legacyTrade"
+            }
+        },
+        "services": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/service"
+            }
+        }
+    },
+    "additionalProperties": true,
+    "$defs": {
+        "trade": {
+            "type": "object",
+            "required": [
+                "item"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "item": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                },
+                "count": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "reputation_buy": {
+                    "type": "number"
+                },
+                "reputation_sell": {
+                    "type": "number"
+                },
+                "level": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "output_type": {
+                    "type": "string"
+                },
+                "output_spell": {
+                    "type": "string"
+                },
+                "output_spell_level": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "output_class": {
+                    "type": "string"
+                },
+                "output_method": {
+                    "type": "string"
+                },
+                "output_args": {
+                    "type": "object"
+                }
+            },
+            "additionalProperties": true
+        },
+        "legacyTrade": {
+            "type": "object",
+            "required": [
+                "item"
+            ],
+            "properties": {
+                "item": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+                },
+                "min_reputation": {
+                    "type": "number"
+                }
+            },
+            "additionalProperties": true
+        },
+        "service": {
+            "type": "object",
+            "required": [
+                "type"
+            ],
+            "properties": {
+                "type": {
+                    "type": "string"
+                },
+                "price": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "cooldown_hours": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "min_reputation": {
+                    "type": "number"
+                },
+                "min_level": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "max_level": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "params": {
+                    "type": "object"
+                }
+            },
+            "additionalProperties": true
+        }
+    }
+}

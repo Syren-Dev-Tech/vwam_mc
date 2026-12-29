@@ -1,0 +1,6 @@
+version: "3"
+
+tasks:
+    deploy:
+        - cp dist/neoforge/*.jar /home/chris/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher/instances/mc21-1/minecraft/mods/
+        - cp dist/packs/*.zip /home/chris/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher/instances/mc21-1/minecraft/saves/x/datapacks/

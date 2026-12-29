@@ -1,0 +1,21 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/reputation_events.schema.json",
+    "title": "VWAM Reputation Events",
+    "type": "object",
+    "required": [
+        "reputation_events"
+    ],
+    "properties": {
+        "reputation_events": {
+            "type": "object",
+            "patternProperties": {
+                "^[a-z0-9_:-]+$": {
+                    "type": "number"
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": true
+}

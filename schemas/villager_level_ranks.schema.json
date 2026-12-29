@@ -1,0 +1,32 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/villager_level_ranks.schema.json",
+    "title": "VWAM Villager Level Ranks",
+    "oneOf": [
+        {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1
+            },
+            "minItems": 5
+        },
+        {
+            "type": "object",
+            "required": [
+                "level_ranks"
+            ],
+            "properties": {
+                "level_ranks": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "minItems": 5
+                }
+            },
+            "additionalProperties": false
+        }
+    ]
+}

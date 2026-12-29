@@ -1,0 +1,19 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://vwam/schemas/items_extensions.schema.json",
+    "title": "VWAM Item Extensions Index",
+    "type": "object",
+    "required": [
+        "extensions"
+    ],
+    "properties": {
+        "extensions": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "pattern": "^items/.+\\.json$"
+            }
+        }
+    },
+    "additionalProperties": false
+}
