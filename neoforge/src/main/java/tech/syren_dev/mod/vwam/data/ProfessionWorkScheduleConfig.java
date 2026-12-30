@@ -19,7 +19,11 @@ public class ProfessionWorkScheduleConfig {
             int minLevel,
             int maxLevel,
             Integer windowStart,
-            Integer windowEnd
+            Integer windowEnd,
+            int amountPerLevel,
+            int intervalReductionTicksPerLevel,
+            boolean applyWorkshopQuality,
+            int minIntervalTicks
     ) {
         public boolean inWindow(long dayTime) {
             if (windowStart == null || windowEnd == null) {
@@ -29,6 +33,26 @@ public class ProfessionWorkScheduleConfig {
                 return dayTime >= windowStart && dayTime < windowEnd;
             }
             return dayTime >= windowStart || dayTime < windowEnd;
+        }
+
+        public int effectiveAmount(int villagerLevel, float workshopQualityMultiplier) {
+            int levelBonus = Math.max(0, villagerLevel - minLevel) * Math.max(0, amountPerLevel);
+            float quality = applyWorkshopQuality ? Math.max(0.1f, workshopQualityMultiplier) : 1.0f;
+            return Math.max(1, Math.round((amount + levelBonus) * quality));
+        }
+
+        public int effectiveIntervalTicks(int villagerLevel, float workshopQualityMultiplier) {
+            int levelReduction = Math.max(0, villagerLevel - minLevel) * Math.max(0, intervalReductionTicksPerLevel);
+            int base = Math.max(1, intervalTicks - levelReduction);
+
+            if (!applyWorkshopQuality) {
+                return Math.max(minIntervalTicks, base);
+            }
+
+            // Higher quality -> faster production (shorter interval).
+            float quality = Math.max(0.1f, workshopQualityMultiplier);
+            int qualityAdjusted = Math.max(1, Math.round(base / quality));
+            return Math.max(minIntervalTicks, qualityAdjusted);
         }
     }
 
@@ -44,7 +68,7 @@ public class ProfessionWorkScheduleConfig {
         List<WorkAction> defs = List.of();
         Map<String, List<WorkAction>> map = new HashMap<>();
         map.put("minecraft:farmer", List.of(
-                new WorkAction("farmer_harvest_wheat", "harvest_crop", "minecraft:wheat", 2, 600, 1, 5, null, null)
+                new WorkAction("farmer_harvest_wheat", "harvest_crop", "minecraft:wheat", 2, 600, 1, 5, null, null, 0, 0, true, 100)
         ));
         return new ProfessionWorkScheduleConfig(defs, map);
     }
@@ -93,8 +117,17 @@ public class ProfessionWorkScheduleConfig {
             int maxLevel = obj.has(DataKeys.ProfessionWorkScheduleFile.MAX_LEVEL) ? Math.max(minLevel, obj.get(DataKeys.ProfessionWorkScheduleFile.MAX_LEVEL).getAsInt()) : 5;
             Integer start = obj.has(DataKeys.ProfessionWorkScheduleFile.WORK_WINDOW_START) ? obj.get(DataKeys.ProfessionWorkScheduleFile.WORK_WINDOW_START).getAsInt() : null;
             Integer end = obj.has(DataKeys.ProfessionWorkScheduleFile.WORK_WINDOW_END) ? obj.get(DataKeys.ProfessionWorkScheduleFile.WORK_WINDOW_END).getAsInt() : null;
+            int amountPerLevel = obj.has(DataKeys.ProfessionWorkScheduleFile.AMOUNT_PER_LEVEL) ? obj.get(DataKeys.ProfessionWorkScheduleFile.AMOUNT_PER_LEVEL).getAsInt() : 0;
+            int intervalReductionPerLevel = obj.has(DataKeys.ProfessionWorkScheduleFile.INTERVAL_REDUCTION_TICKS_PER_LEVEL)
+                ? Math.max(0, obj.get(DataKeys.ProfessionWorkScheduleFile.INTERVAL_REDUCTION_TICKS_PER_LEVEL).getAsInt())
+                : 0;
+            boolean applyWorkshopQuality = !obj.has(DataKeys.ProfessionWorkScheduleFile.APPLY_WORKSHOP_QUALITY)
+                || obj.get(DataKeys.ProfessionWorkScheduleFile.APPLY_WORKSHOP_QUALITY).getAsBoolean();
+            int minIntervalTicks = obj.has(DataKeys.ProfessionWorkScheduleFile.MIN_INTERVAL_TICKS)
+                ? Math.max(1, obj.get(DataKeys.ProfessionWorkScheduleFile.MIN_INTERVAL_TICKS).getAsInt())
+                : 20;
 
-            out.add(new WorkAction(id, type, item, amount, interval, minLevel, maxLevel, start, end));
+            out.add(new WorkAction(id, type, item, amount, interval, minLevel, maxLevel, start, end, amountPerLevel, intervalReductionPerLevel, applyWorkshopQuality, minIntervalTicks));
         }
 
         return out;

@@ -7,7 +7,11 @@
                 "type": "harvest_crop",
                 "item": "minecraft:wheat",
                 "amount": 2,
-                "interval_ticks": 600,
+                "amount_per_level": 1,
+                "interval_ticks": 700,
+                "interval_reduction_ticks_per_level": 40,
+                "min_interval_ticks": 160,
+                "apply_workshop_quality": true,
                 "min_level": 1,
                 "max_level": 5
             }
@@ -18,7 +22,11 @@
                 "type": "produce_item",
                 "item": "minecraft:paper",
                 "amount": 1,
+                "amount_per_level": 1,
                 "interval_ticks": 900,
+                "interval_reduction_ticks_per_level": 50,
+                "min_interval_ticks": 200,
+                "apply_workshop_quality": true,
                 "min_level": 1,
                 "max_level": 5
             }
@@ -29,7 +37,161 @@
                 "type": "tend_animals",
                 "item": "minecraft:leather",
                 "amount": 1,
+                "amount_per_level": 1,
                 "interval_ticks": 1200,
+                "interval_reduction_ticks_per_level": 60,
+                "min_interval_ticks": 240,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:armorer": [
+            {
+                "id": "armorer_refine_iron",
+                "type": "refine_material",
+                "item": "minecraft:iron_ingot",
+                "amount": 1,
+                "amount_per_level": 1,
+                "interval_ticks": 1100,
+                "interval_reduction_ticks_per_level": 50,
+                "min_interval_ticks": 220,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:cartographer": [
+            {
+                "id": "cartographer_make_maps",
+                "type": "produce_item",
+                "item": "minecraft:paper",
+                "amount": 1,
+                "amount_per_level": 1,
+                "interval_ticks": 900,
+                "interval_reduction_ticks_per_level": 40,
+                "min_interval_ticks": 200,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:cleric": [
+            {
+                "id": "cleric_brew_components",
+                "type": "produce_item",
+                "item": "minecraft:redstone",
+                "amount": 1,
+                "amount_per_level": 1,
+                "interval_ticks": 1000,
+                "interval_reduction_ticks_per_level": 45,
+                "min_interval_ticks": 200,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:fisherman": [
+            {
+                "id": "fisherman_catch_cod",
+                "type": "fish",
+                "item": "minecraft:cod",
+                "amount": 1,
+                "amount_per_level": 1,
+                "interval_ticks": 900,
+                "interval_reduction_ticks_per_level": 40,
+                "min_interval_ticks": 180,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:fletcher": [
+            {
+                "id": "fletcher_make_arrows",
+                "type": "craft_item",
+                "item": "minecraft:arrow",
+                "amount": 2,
+                "amount_per_level": 1,
+                "interval_ticks": 850,
+                "interval_reduction_ticks_per_level": 40,
+                "min_interval_ticks": 160,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:leatherworker": [
+            {
+                "id": "leatherworker_process_hides",
+                "type": "process_material",
+                "item": "minecraft:leather",
+                "amount": 1,
+                "amount_per_level": 1,
+                "interval_ticks": 1050,
+                "interval_reduction_ticks_per_level": 45,
+                "min_interval_ticks": 200,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:mason": [
+            {
+                "id": "mason_cut_stone",
+                "type": "craft_item",
+                "item": "minecraft:stone",
+                "amount": 1,
+                "amount_per_level": 1,
+                "interval_ticks": 950,
+                "interval_reduction_ticks_per_level": 40,
+                "min_interval_ticks": 180,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:shepherd": [
+            {
+                "id": "shepherd_spin_wool",
+                "type": "process_material",
+                "item": "minecraft:white_wool",
+                "amount": 1,
+                "amount_per_level": 1,
+                "interval_ticks": 900,
+                "interval_reduction_ticks_per_level": 40,
+                "min_interval_ticks": 180,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:toolsmith": [
+            {
+                "id": "toolsmith_refine_iron",
+                "type": "refine_material",
+                "item": "minecraft:iron_ingot",
+                "amount": 1,
+                "amount_per_level": 1,
+                "interval_ticks": 1100,
+                "interval_reduction_ticks_per_level": 50,
+                "min_interval_ticks": 220,
+                "apply_workshop_quality": true,
+                "min_level": 1,
+                "max_level": 5
+            }
+        ],
+        "minecraft:weaponsmith": [
+            {
+                "id": "weaponsmith_refine_iron",
+                "type": "refine_material",
+                "item": "minecraft:iron_ingot",
+                "amount": 1,
+                "amount_per_level": 1,
+                "interval_ticks": 1100,
+                "interval_reduction_ticks_per_level": 50,
+                "min_interval_ticks": 220,
+                "apply_workshop_quality": true,
                 "min_level": 1,
                 "max_level": 5
             }

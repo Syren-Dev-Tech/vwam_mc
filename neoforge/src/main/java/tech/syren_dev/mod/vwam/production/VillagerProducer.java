@@ -1,11 +1,11 @@
 package tech.syren_dev.mod.vwam.production;
 
-import tech.syren_dev.mod.vwam.data.ProductionRecipe;
-import tech.syren_dev.mod.vwam.village.VillageStockpile;
-import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.npc.Villager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tech.syren_dev.mod.vwam.data.ProductionRecipe;
+import tech.syren_dev.mod.vwam.village.VillageStockpile;
 
 /**
  * Manages production for a single villager. Tracks production state, timings, and recipe execution.
@@ -40,74 +40,77 @@ public class VillagerProducer {
     /**
      * Attempt to produce items if enough time has passed
      *
-     * @param currentTime The current game time in milliseconds
+     * @param currentTime The current wall-clock time in milliseconds
      * @param qualityMultiplier The workshop quality multiplier (affects production speed)
-     * @return True if production occurred, false if still on cooldown
+     * @return True if production occurred, false if still on cooldown or no recipe can execute
      */
     public boolean tryProduce(long currentTime, float qualityMultiplier) {
-        // Check if enough time has passed
         if (currentTime < nextProductionTime) {
-            return false; // Not ready yet
+            return false;
         }
+
+        int villagerLevel = Math.max(1, villager.getVillagerData().getLevel());
 
         // Try recipes in round-robin order
         for (int i = 0; i < recipes.length; i++) {
             int recipeIndex = (currentRecipeIndex + i) % recipes.length;
             ProductionRecipe recipe = recipes[recipeIndex];
 
-            // Check if recipe can execute
-            if (recipe.canProduce(stockpile, villager.getVillagerData().getLevel()) && recipe.executeProd(stockpile)) {
-                // Schedule next production
-                float productionTime = recipe.getBaseProductionTime() / qualityMultiplier;
-                long productionMs = (long) (productionTime * 1000); // Convert hours to ms
+            if (recipe.canProduce(stockpile, villagerLevel) && recipe.executeProd(stockpile)) {
+                long productionMs = calculateProductionDelayMs(recipe, qualityMultiplier, villagerLevel);
 
                 lastProductionTime = currentTime;
                 nextProductionTime = currentTime + productionMs;
                 currentRecipeId = recipe.getRecipeId();
                 currentRecipeIndex = (recipeIndex + 1) % recipes.length;
 
-                // Save state to NBT
                 saveStateToNBT();
 
-                LOGGER.debug("Villager {} produced {} (recipe: {})", villager.getId(), recipe.getOutputItem(), recipe.getRecipeId());
+                LOGGER.debug("Villager {} produced {} (recipe: {}, next in {} ms)",
+                    villager.getId(), recipe.getOutputItem(), recipe.getRecipeId(), productionMs);
                 return true;
             }
-
         }
 
-        // No recipes could execute, reschedule for later
-        nextProductionTime = currentTime + 60000; // Try again in 1 minute
+        // No recipes could execute; retry later.
+        nextProductionTime = currentTime + 60_000L;
         return false;
     }
 
     /**
-     * Schedule the next production attempt
-     *
-     * @param qualityMultiplier The workshop quality multiplier
+     * Schedules the next production attempt based on the currently selected recipe.
      */
     public void scheduleNextProduction(float qualityMultiplier) {
-        // Default: try again in 1 hour (real time = actual time)
-        nextProductionTime = System.currentTimeMillis() + 3600000;
+        int villagerLevel = Math.max(1, villager.getVillagerData().getLevel());
+        if (recipes.length == 0) {
+            nextProductionTime = System.currentTimeMillis() + 60_000L;
+            return;
+        }
+
+        ProductionRecipe recipe = recipes[Math.floorMod(currentRecipeIndex, recipes.length)];
+        nextProductionTime = System.currentTimeMillis() + calculateProductionDelayMs(recipe, qualityMultiplier, villagerLevel);
+    }
+
+    private long calculateProductionDelayMs(ProductionRecipe recipe, float qualityMultiplier, int villagerLevel) {
+        float baseHours = Math.max(0.01f, recipe.getBaseProductionHours());
+        float quality = Math.max(0.1f, qualityMultiplier);
+        float levelSpeed = 1.0f + (Math.max(1, villagerLevel) - 1) * 0.1f; // +10% speed/level
+        float effectiveHours = baseHours / (quality * levelSpeed);
+        return Math.max(500L, (long) (effectiveHours * 3_600_000L));
     }
 
     /**
-     * Get estimated time until next production (in game hours)
+     * Get estimated time until next production (in hours)
      */
     public float getTimeUntilNextProduction() {
         long remaining = Math.max(0, nextProductionTime - System.currentTimeMillis());
-        return remaining / 3600000.0f; // Convert ms to hours
+        return remaining / 3_600_000.0f;
     }
 
-    /**
-     * Get the ID of the currently-executing recipe
-     */
     public String getCurrentRecipeId() {
         return currentRecipeId;
     }
 
-    /**
-     * Get the current recipe being executed
-     */
     public ProductionRecipe getCurrentRecipe() {
         for (ProductionRecipe recipe : recipes) {
             if (recipe.getRecipeId().equals(currentRecipeId)) {
@@ -117,9 +120,6 @@ public class VillagerProducer {
         return null;
     }
 
-    /**
-     * Load production state from villager NBT
-     */
     private void loadStateFromNBT() {
         if (villager.getPersistentData().contains(NBT_LAST_PRODUCTION, Tag.TAG_LONG)) {
             lastProductionTime = villager.getPersistentData().getLong(NBT_LAST_PRODUCTION);
@@ -134,18 +134,12 @@ public class VillagerProducer {
         }
     }
 
-    /**
-     * Save production state to villager NBT
-     */
     private void saveStateToNBT() {
         villager.getPersistentData().putLong(NBT_LAST_PRODUCTION, lastProductionTime);
         villager.getPersistentData().putString(NBT_CURRENT_RECIPE, currentRecipeId);
         villager.getPersistentData().putLong(NBT_NEXT_PRODUCTION, nextProductionTime);
     }
 
-    /**
-     * Reset production state
-     */
     public void reset() {
         currentRecipeIndex = 0;
         lastProductionTime = 0;

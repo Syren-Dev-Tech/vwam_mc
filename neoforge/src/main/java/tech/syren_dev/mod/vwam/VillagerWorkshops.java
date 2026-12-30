@@ -3,6 +3,7 @@ package tech.syren_dev.mod.vwam;
 import tech.syren_dev.mod.vwam.client.VillagerHUDRenderer;
 import tech.syren_dev.mod.vwam.command.VwamCommand;
 import tech.syren_dev.mod.vwam.data.RegistryHandler;
+import tech.syren_dev.mod.vwam.events.UILayoutSyncEventHandler;
 import tech.syren_dev.mod.vwam.events.VillagerEvents;
 import tech.syren_dev.mod.vwam.events.VillagerStockpileEventHandler;
 import tech.syren_dev.mod.vwam.events.VillagerTradeEventHandler;
@@ -41,6 +42,7 @@ public class VillagerWorkshops {
         NeoForge.EVENT_BUS.register(new VillagerTradeEventHandler());
         NeoForge.EVENT_BUS.register(new ReputationEventHandler());
         NeoForge.EVENT_BUS.register(new VillagePersistenceEventHandler());
+        NeoForge.EVENT_BUS.register(new UILayoutSyncEventHandler());
         NeoForge.EVENT_BUS.register(new WorkshopVisualizationManager());
         NeoForge.EVENT_BUS.register(this);
 

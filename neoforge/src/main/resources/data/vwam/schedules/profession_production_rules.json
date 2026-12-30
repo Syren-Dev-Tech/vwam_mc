@@ -37,6 +37,46 @@
                 "depth": 3,
                 "min_water_blocks": 25
             }
+        },
+        "minecraft:armorer": {
+            "expected_workstation": "minecraft:blast_furnace",
+            "scan_radius": 16
+        },
+        "minecraft:cartographer": {
+            "expected_workstation": "minecraft:cartography_table",
+            "scan_radius": 16
+        },
+        "minecraft:cleric": {
+            "expected_workstation": "minecraft:brewing_stand",
+            "scan_radius": 16
+        },
+        "minecraft:fletcher": {
+            "expected_workstation": "minecraft:fletching_table",
+            "scan_radius": 16
+        },
+        "minecraft:leatherworker": {
+            "expected_workstation": "minecraft:cauldron",
+            "scan_radius": 16
+        },
+        "minecraft:librarian": {
+            "expected_workstation": "minecraft:lectern",
+            "scan_radius": 16
+        },
+        "minecraft:mason": {
+            "expected_workstation": "minecraft:stonecutter",
+            "scan_radius": 16
+        },
+        "minecraft:shepherd": {
+            "expected_workstation": "minecraft:loom",
+            "scan_radius": 16
+        },
+        "minecraft:toolsmith": {
+            "expected_workstation": "minecraft:smithing_table",
+            "scan_radius": 16
+        },
+        "minecraft:weaponsmith": {
+            "expected_workstation": "minecraft:grindstone",
+            "scan_radius": 16
         }
     }
 }

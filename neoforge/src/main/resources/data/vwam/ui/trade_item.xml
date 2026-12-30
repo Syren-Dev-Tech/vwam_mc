@@ -5,43 +5,33 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="https://syren-dev-tech.com/slml https://raw.githubusercontent.com/Syren-Dev-Tech/slml/refs/heads/main/schema/layout-schema.xsd"
 >
-    <!-- TOP SECTION: Product Item Display (centered, top-aligned) -->
     <part id="item_section" width="100%" display="flex" flex="column" gap="1" style="marginBottom:2">
-        <!-- Level, Item, Stockpile Row -->
         <part id="item_wrapper" width="100%" display="flex" flex="row" justify-content="space-between" align-items="center" gap="1">
-            <!-- Level Requirement (Left side) -->
             <part id="level_badge" width="10" display="flex" flex="column" align-items="center" justify-content="center" gap="1">
                 <text id="level_value" style="color:#FFFF00;fontSize:8;fontWeight:bold">{{trade_level}}</text>
             </part>
 
-            <!-- Main Item Display (Center) -->
             <part id="item_display" display="flex" flex="column" align-items="center" gap="1">
                 <item id="item_icon" scale="2" item="{{trade_output}}" stackSize="{{item_count_per_emerald}}"></item>
-                <text id="item_label" style="color:#FFFFFF;fontSize:7;textAlign:center">{{trade_label}}</text>
+                <item-name id="item_label" style="color:#FFFFFF;fontSize:7;textAlign:center">{{trade_label}}</item-name>
             </part>
 
-            <!-- Stockpile Count (Right side) -->
             <part id="stockpile_badge" width="10" display="flex" flex="column" align-items="center" justify-content="center" gap="1">
                 <text id="stockpile_value" style="color:#FFFFFF;fontSize:8;fontWeight:bold">{{stockpile_count}}</text>
             </part>
         </part>
     </part>
 
-    <!-- BOTTOM SECTION: Trade Actions -->
     <part id="trade_section" width="100%" display="flex" flex="column" gap="1" style="marginTop:2">
-        <!-- Action Buttons and Emerald Value -->
         <part id="action_row" width="100%" display="flex" flex="row" justify-content="space-between" align-items="center" gap="4">
-            <!-- Buy Button Section - auto size to content -->
             <part id="buy_section" display="flex" flex="column" align-items="center" gap="1">
                 <button id="buy_btn" width="48" vanilla="true" disabled="{{buy_disabled}}" style="fontSize:8;padding:2 4">Buy</button>
             </part>
 
-            <!-- Emerald Value (Center) -->
             <part id="emerald_display" display="flex" flex="column" align-items="center" gap="1">
                 <item id="emerald_icon" scale="2" item="minecraft:emerald" stackSize="{{trade_emerald_value}}"></item>
             </part>
 
-            <!-- Sell Button Section - auto size to content -->
             <part id="sell_section" display="flex" flex="column" align-items="center" gap="1">
                 <button id="sell_btn" width="48" vanilla="true" disabled="{{sell_disabled}}" style="fontSize:8;padding:2 4">Sell</button>
             </part>

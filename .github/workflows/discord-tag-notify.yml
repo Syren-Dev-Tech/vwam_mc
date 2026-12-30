@@ -1,25 +1,78 @@
-name: Notify Discord on New Tag
+name: Notify Discord on Artifact Published
 
 on:
-  create:
-    tags:
-      - 'v*'
+    workflow_run:
+        workflows: ["Build and Publish to GitHub Packages"]
+        types: [completed]
+    workflow_dispatch:
 
 jobs:
-  notify:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Send Discord Forum Post
-        env:
-          WEBHOOK_URL: ${{ secrets.DISCORD_FORUM_WEBHOOK }}
-          TAG_NAME: ${{ github.ref_name }}
-          REPO_NAME: ${{ github.repository }}
-          TAG_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
-        run: |
-          curl -H "Content-Type: application/json" \
-            -X POST \
-            -d "{
-              \"thread_name\": \"New Tag: $TAG_NAME\",
-              \"content\": \"A new tag **$TAG_NAME** was pushed to **$REPO_NAME**!\n$TAG_URL\"
-            }" \
-            "$WEBHOOK_URL"
+    notify:
+        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ github.event.workflow_run.head_branch }}
+
+            - name: Extract version from tag
+              id: version
+              run: |
+                  TAG_NAME=$(git describe --tags --abbrev=0)
+                  VERSION=${TAG_NAME#v}
+                  echo "version=$VERSION" >> $GITHUB_OUTPUT
+                  echo "tag=$TAG_NAME" >> $GITHUB_OUTPUT
+
+            - name: Send Discord Forum Thread Notification
+              env:
+                  DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+                  DISCORD_THREAD_ID: ${{ secrets.DISCORD_FORUM_THREAD_ID }}
+                  VERSION: ${{ steps.version.outputs.version }}
+                  TAG: ${{ steps.version.outputs.tag }}
+                  REPO_NAME: ${{ github.repository }}
+                  GITHUB_SERVER_URL: ${{ github.server_url }}
+              run: |
+                  # Construct the artifact download URL
+                  ARTIFACT_URL="${GITHUB_SERVER_URL}/${REPO_NAME}/packages"
+                  WEBSITE_URL="https://syren-dev.tech/libraries/slml"
+                  REPO_URL="${GITHUB_SERVER_URL}/${REPO_NAME}"
+
+                  # Create Discord embed JSON
+                  EMBED=$(cat <<EOF
+                  {
+                    "embeds": [
+                      {
+                        "title": "Build Published",
+                        "description": "A new build of SLML has been published and is ready for download.",
+                        "color": 5814783,
+                        "fields": [
+                          {
+                            "name": "Version",
+                            "value": "\`$VERSION\`",
+                            "inline": true
+                          },
+                          {
+                            "name": "Download",
+                            "value": "[View Package on GitHub Packages](${ARTIFACT_URL})",
+                            "inline": false
+                          },
+                          {
+                            "name": "Learn More",
+                            "value": "[SLML Documentation](${WEBSITE_URL})",
+                            "inline": false
+                          }
+                        ],
+                        "timestamp": "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+                      }
+                    ]
+                  }
+                  EOF
+                  )
+
+                  # Send to Discord forum thread
+                  curl -X POST \
+                    -H "Authorization: Bot ${DISCORD_BOT_TOKEN}" \
+                    -H "Content-Type: application/json" \
+                    -d "$EMBED" \
+                    "https://discord.com/api/v10/channels/${DISCORD_THREAD_ID}/messages"

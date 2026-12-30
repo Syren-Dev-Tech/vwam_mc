@@ -9,7 +9,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class MerchantIntegrationConfig {
-    public record MerchantProfile(String entityId, String profilePrefix, String professionId, boolean useLiveOffers) {}
+    public record MerchantProfile(String entityId, String profilePrefix, String professionId, boolean useLiveOffers) {
+    }
 
     private final Map<String, MerchantProfile> byEntity;
 
@@ -22,31 +23,43 @@ public class MerchantIntegrationConfig {
     }
 
     public static MerchantIntegrationConfig fromJson(JsonObject root) {
-        if (root == null || !root.has(DataKeys.MerchantIntegrationsFile.MERCHANTS) || !root.get(DataKeys.MerchantIntegrationsFile.MERCHANTS).isJsonArray()) {
+        if (!isValidMerchantsArray(root)) {
             return defaults();
         }
 
         Map<String, MerchantProfile> map = new HashMap<>();
         JsonArray merchants = root.getAsJsonArray(DataKeys.MerchantIntegrationsFile.MERCHANTS);
         for (JsonElement element : merchants) {
-            if (!element.isJsonObject()) {
-                continue;
+            if (element.isJsonObject()) {
+                MerchantProfile profile = parseMerchantProfile(element.getAsJsonObject());
+                if (profile != null) {
+                    map.put(profile.entityId(), profile);
+                }
             }
-            JsonObject obj = element.getAsJsonObject();
-            String entity = obj.has(DataKeys.MerchantIntegrationsFile.ENTITY) ? obj.get(DataKeys.MerchantIntegrationsFile.ENTITY).getAsString() : "";
-            if (entity.isBlank()) {
-                continue;
-            }
-            String prefix = obj.has(DataKeys.MerchantIntegrationsFile.PROFILE_PREFIX) ? obj.get(DataKeys.MerchantIntegrationsFile.PROFILE_PREFIX).getAsString() : "vwam:modded/" + entity.replace(':', '_');
-            String professionId = obj.has(DataKeys.MerchantIntegrationsFile.PROFESSION_ID) ? obj.get(DataKeys.MerchantIntegrationsFile.PROFESSION_ID).getAsString() : null;
-            boolean live = !obj.has(DataKeys.MerchantIntegrationsFile.USE_LIVE_OFFERS) || obj.get(DataKeys.MerchantIntegrationsFile.USE_LIVE_OFFERS).getAsBoolean();
-            map.put(entity, new MerchantProfile(entity, prefix, professionId, live));
         }
 
-        if (map.isEmpty()) {
-            return defaults();
+        return map.isEmpty() ? defaults() : new MerchantIntegrationConfig(map);
+    }
+
+    private static boolean isValidMerchantsArray(JsonObject root) {
+        return root != null && root.has(DataKeys.MerchantIntegrationsFile.MERCHANTS) && root.get(DataKeys.MerchantIntegrationsFile.MERCHANTS).isJsonArray();
+    }
+
+    private static MerchantProfile parseMerchantProfile(JsonObject obj) {
+        String entity = getStringOrDefault(obj, DataKeys.MerchantIntegrationsFile.ENTITY, "");
+        if (entity.isBlank()) {
+            return null;
         }
-        return new MerchantIntegrationConfig(map);
+
+        String prefix = getStringOrDefault(obj, DataKeys.MerchantIntegrationsFile.PROFILE_PREFIX, "vwam:modded/" + entity.replace(':', '_'));
+        String professionId = getStringOrDefault(obj, DataKeys.MerchantIntegrationsFile.PROFESSION_ID, null);
+        boolean live = !obj.has(DataKeys.MerchantIntegrationsFile.USE_LIVE_OFFERS) || obj.get(DataKeys.MerchantIntegrationsFile.USE_LIVE_OFFERS).getAsBoolean();
+
+        return new MerchantProfile(entity, prefix, professionId, live);
+    }
+
+    private static String getStringOrDefault(JsonObject obj, String key, String defaultValue) {
+        return obj.has(key) ? obj.get(key).getAsString() : defaultValue;
     }
 
     public MerchantProfile get(String entityId) {

@@ -15,29 +15,23 @@ import org.slf4j.LoggerFactory;
  * Command for checking and managing village reputation
  */
 public class ReputationCommand {
+    private ReputationCommand() {
+        /* This utility class should not be instantiated */
+    }
+
     private static final Logger LOGGER = LoggerFactory.getLogger("ReputationCommand");
-    
+
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(
-            Commands.literal("vwam:reputation")
-                .requires(cs -> cs.hasPermission(2))
-                .then(
-                    Commands.argument("village", com.mojang.brigadier.arguments.StringArgumentType.word())
-                        .executes(ctx -> getReputation(
-                            ctx.getSource(),
-                            com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "village")
-                        ))
-                )
-        );
+        event.getDispatcher().register(Commands.literal("vwam:reputation").requires(cs -> cs.hasPermission(2)).then(Commands.argument("village", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(ctx -> getReputation(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "village")))));
     }
-    
+
     private static int getReputation(CommandSourceStack source, String villageNamespace) {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             source.sendFailure(Component.literal("Must be executed by a player"));
             return 0;
         }
-        
+
         try {
             ResourceLocation villageId = ResourceLocation.fromNamespaceAndPath("vwam", villageNamespace);
             String status = ReputationEffects.getReputationStatus(player, villageId);

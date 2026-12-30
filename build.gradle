@@ -19,7 +19,7 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     id 'com.github.johnrengelman.shadow' version '8.1.1'
-    id 'org.parchmentmc.librarian.forgegradle' version '1.+' apply false
+    // id 'org.parchmentmc.librarian.forgegradle' version '1.+' apply false
     id 'net.neoforged.moddev' version '2.0.140' apply false
 }
 
@@ -156,6 +156,7 @@ def withNeoForge() {
     sourceSets.main.java.exclude '**/forge/**', '**/fabric/**'
 
     repositories {
+        mavenLocal()
         maven {
             url = uri("https://maven.pkg.github.com/syren-dev-tech/slml")
             credentials {
@@ -170,7 +171,6 @@ def withNeoForge() {
                 password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
             }
         }
-        mavenLocal()
         mavenCentral()
     }
 

@@ -42,8 +42,10 @@ public class GlobalVillagerScheduleConfig {
             return fallback;
         }
         int v = json.get(key).getAsInt();
-        if (v < 0) v = 0;
-        if (v > 24000) v = 24000;
+        if (v < 0)
+            v = 0;
+        if (v > 24000)
+            v = 24000;
         return v;
     }
 

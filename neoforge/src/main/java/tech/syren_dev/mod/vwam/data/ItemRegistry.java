@@ -86,7 +86,7 @@ public class ItemRegistry {
                         }
                     }
 
-                    LOGGER.debug("  ✓ Loaded {} items from central registry", items.size());
+                    LOGGER.debug("Loaded {} items from central registry", items.size());
                 }
             }
         }
@@ -109,8 +109,7 @@ public class ItemRegistry {
                 return;
             }
 
-            try (InputStream closeableIndex = indexStream;
-                 BufferedReader reader = new BufferedReader(new InputStreamReader(closeableIndex, StandardCharsets.UTF_8))) {
+            try (InputStream closeableIndex = indexStream; BufferedReader reader = new BufferedReader(new InputStreamReader(closeableIndex, StandardCharsets.UTF_8))) {
                 JsonElement element = JsonParser.parseReader(reader);
                 if (!element.isJsonObject()) {
                     return;

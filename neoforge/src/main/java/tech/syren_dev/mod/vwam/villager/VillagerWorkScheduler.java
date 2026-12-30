@@ -119,10 +119,14 @@ public class VillagerWorkScheduler {
                 continue;
             }
 
+            float workshopQuality = WorkshopManager.getInstance().getWorkshopQualityMultiplier(villager);
+            int effectiveInterval = action.effectiveIntervalTicks(level, workshopQuality);
+            int effectiveAmount = action.effectiveAmount(level, workshopQuality);
+
             String nbtKey = "VWAM_ScheduleLast_" + action.id();
             long now = villager.level().getGameTime();
             long last = villager.getPersistentData().getLong(nbtKey);
-            if (now - last < action.intervalTicks()) {
+            if (now - last < effectiveInterval) {
                 continue;
             }
 
@@ -131,15 +135,15 @@ public class VillagerWorkScheduler {
             }
 
             int oldStock = village.getStockpile().getQuantity(action.item());
-            village.getStockpile().addItems(action.item(), action.amount());
+            village.getStockpile().addItems(action.item(), effectiveAmount);
             int newStock = village.getStockpile().getQuantity(action.item());
 
             villager.getPersistentData().putLong(nbtKey, now);
             VillageWorkEffects.playWorkComplete(villager);
 
             String villagerName = villager.hasCustomName() && villager.getCustomName() != null ? villager.getCustomName().getString() : "Villager#" + villager.getId();
-            LOGGER.debug("Schedule production: villager='{}' id={} action={} item={} amount={} village={} stock:{}->{}",
-                    villagerName, villager.getId(), action.type(), action.item(), action.amount(), villageIdPath, oldStock, newStock);
+            LOGGER.debug("Schedule production: villager='{}' id={} action={} item={} amount={} interval={} quality={} village={} stock:{}->{}",
+                    villagerName, villager.getId(), action.type(), action.item(), effectiveAmount, effectiveInterval, workshopQuality, villageIdPath, oldStock, newStock);
 
             // Execute at most one action per scheduler tick per villager.
             break;

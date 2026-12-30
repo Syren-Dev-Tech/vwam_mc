@@ -45,7 +45,8 @@ public class ProductionManager {
 
         // Get village and stockpile
         String villageId = villager.getPersistentData().getString("VillageId");
-        VillageManager.Village village = villageManager.getVillage(ResourceLocation.parse(villageId)).orElse(null);
+        ResourceLocation villageKey = ResourceLocation.fromNamespaceAndPath("vwam", villageId);
+        VillageManager.Village village = villageManager.getVillage(villageKey).orElse(null);
 
         if (village == null) {
             LOGGER.warn("Cannot register villager {} - village {} not found", villager.getId(), villageId);

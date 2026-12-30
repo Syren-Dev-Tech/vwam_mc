@@ -234,16 +234,11 @@ public class CustomRegistryManager {
         }
 
         String defaultPrefix = "vwam:modded/" + professionId.getPath();
-        String profilePrefix = merchant.has(DataKeys.ProfessionMerchantFile.PROFILE_PREFIX)
-            ? merchant.get(DataKeys.ProfessionMerchantFile.PROFILE_PREFIX).getAsString()
-            : defaultPrefix;
+        String profilePrefix = merchant.has(DataKeys.ProfessionMerchantFile.PROFILE_PREFIX) ? merchant.get(DataKeys.ProfessionMerchantFile.PROFILE_PREFIX).getAsString() : defaultPrefix;
 
-        String professionIdValue = merchant.has(DataKeys.ProfessionMerchantFile.PROFESSION_ID)
-            ? merchant.get(DataKeys.ProfessionMerchantFile.PROFESSION_ID).getAsString()
-            : professionId.toString();
+        String professionIdValue = merchant.has(DataKeys.ProfessionMerchantFile.PROFESSION_ID) ? merchant.get(DataKeys.ProfessionMerchantFile.PROFESSION_ID).getAsString() : professionId.toString();
 
-        boolean useLiveOffers = merchant.has(DataKeys.ProfessionMerchantFile.USE_LIVE_OFFERS)
-            && merchant.get(DataKeys.ProfessionMerchantFile.USE_LIVE_OFFERS).getAsBoolean();
+        boolean useLiveOffers = merchant.has(DataKeys.ProfessionMerchantFile.USE_LIVE_OFFERS) && merchant.get(DataKeys.ProfessionMerchantFile.USE_LIVE_OFFERS).getAsBoolean();
 
         derivedMerchantProfiles.put(entity, new MerchantIntegrationConfig.MerchantProfile(entity, profilePrefix, professionIdValue, useLiveOffers));
     }
@@ -257,7 +252,7 @@ public class CustomRegistryManager {
             tradesByLevel.put(1, ProfessionTrade.fromJson(professionId, 1, json));
             professionTrades.put(professionId, tradesByLevel);
         } else {
-            LOGGER.debug("  ✓ Loaded profession: {} (no trades)", professionId);
+            LOGGER.debug("Loaded profession: {} (no trades)", professionId);
         }
     }
 
@@ -312,7 +307,7 @@ public class CustomRegistryManager {
     private void logProfessionTradeSummary(ResourceLocation professionId, ProfessionTrade allTrades, int maxLevel) {
         int buyCount = (int) Arrays.stream(allTrades.getTrades()).filter(Trade::canBuyFromVillager).count();
         int sellCount = (int) Arrays.stream(allTrades.getTrades()).filter(Trade::canSellToVillager).count();
-        LOGGER.debug("  ✓ Loaded profession: {} (levels 1-{}, {} buy, {} sell trades)", professionId, maxLevel, buyCount, sellCount);
+        LOGGER.debug("Loaded profession: {} (levels 1-{}, {} buy, {} sell trades)", professionId, maxLevel, buyCount, sellCount);
     }
 
     private void loadWorkstationFromStream(InputStream stream, String filename) throws IOException {
@@ -325,7 +320,7 @@ public class CustomRegistryManager {
 
                 CustomWorkstation workstation = CustomWorkstation.fromJson(workstationId, json);
                 workstations.put(workstationId, workstation);
-                LOGGER.debug("  ✓ Loaded workstation: {} -> {}", workstationId, workstation.getBlockId());
+                LOGGER.debug("Loaded workstation: {} -> {}", workstationId, workstation.getBlockId());
             }
         }
     }
@@ -340,7 +335,7 @@ public class CustomRegistryManager {
 
                 VillageConfiguration config = VillageConfiguration.fromJson(villageId, json);
                 villages.put(villageId, config);
-                LOGGER.debug("  ✓ Loaded village configuration: {}", villageId);
+                LOGGER.debug("Loaded village configuration: {}", villageId);
             }
         }
     }

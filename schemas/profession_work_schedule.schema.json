@@ -63,6 +63,21 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 24000
+                },
+                "amount_per_level": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "interval_reduction_ticks_per_level": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "apply_workshop_quality": {
+                    "type": "boolean"
+                },
+                "min_interval_ticks": {
+                    "type": "integer",
+                    "minimum": 1
                 }
             },
             "additionalProperties": false

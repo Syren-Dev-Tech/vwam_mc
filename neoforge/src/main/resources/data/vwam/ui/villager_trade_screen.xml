@@ -5,19 +5,12 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="https://syren-dev-tech.com/slml https://raw.githubusercontent.com/Syren-Dev-Tech/slml/refs/heads/main/schema/layout-schema.xsd"
 >
-    <!-- Datasource will be set dynamically from Java based on the villager's profession trades -->
-    <!-- The trades are generated from the profession JSON file and injected into the UI -->
-    <!-- Note: We inject it at runtime via UIBuilder.setDataSource() - no static file loading needed -->
-
-    <!-- HEADER SECTION: Villager and Profession Info -->
     <part id="header" width="100%" height="36" flex-shrink="0" display="flex" flex="row" justify-content="space-between" align-items="center" style="backgroundColor:#5A4C3CAA;borderColor:#8B6F47;borderWeight:1;padding:8">
         <text id="villager_name_text" flex-grow="1" style="color:#FFFFFF;fontSize:11;marginRight:6">{{villager_name}}</text>
         <text id="profession_text" flex-grow="1" style="color:#CCCCCC;fontSize:9">{{profession}}</text>
     </part>
 
-    <!-- TRADES CONTAINER: Title and Trade Items Grid -->
     <part id="trades_container" width="100%" height="0" flex-basis="0" flex-grow="1" display="flex" flex="column" overflow="auto" style="padding:6">
-        <!-- Items Grid: Flex with wrap for responsive layout -->
         <part id="trades_grid" width="100%" display="flex" flex="row" flex-wrap="wrap" justify-content="flex-start" align-items="flex-start" align-content="flex-start" gap="6">
             <repeated datasource="available_trades">
                 <layout>vwam:ui/trade_item</layout>
@@ -25,7 +18,6 @@
         </part>
     </part>
 
-    <!-- FOOTER SECTION: Status Message and Close Button -->
     <part id="footer" width="100%" height="36" flex-shrink="0" display="flex" flex="row" justify-content="space-between" align-items="center" gap="6" style="backgroundColor:#5A4C3CAA;borderColor:#8B6F47;borderWeight:1;padding:8">
         <text id="status_message_text" style="color:#FFD700;fontSize:9">{{status_message}}</text>
         <button id="close_button" role="close" width="auto" height="auto" vanilla="true" style="fontSize:8;padding:2 4">Close</button>

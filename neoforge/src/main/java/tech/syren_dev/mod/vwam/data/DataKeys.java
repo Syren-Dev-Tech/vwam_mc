@@ -232,6 +232,10 @@ public final class DataKeys {
         public static final String MAX_LEVEL = "max_level";
         public static final String WORK_WINDOW_START = "work_window_start";
         public static final String WORK_WINDOW_END = "work_window_end";
+        public static final String AMOUNT_PER_LEVEL = "amount_per_level";
+        public static final String INTERVAL_REDUCTION_TICKS_PER_LEVEL = "interval_reduction_ticks_per_level";
+        public static final String APPLY_WORKSHOP_QUALITY = "apply_workshop_quality";
+        public static final String MIN_INTERVAL_TICKS = "min_interval_ticks";
 
         private ProfessionWorkScheduleFile() {}
     }

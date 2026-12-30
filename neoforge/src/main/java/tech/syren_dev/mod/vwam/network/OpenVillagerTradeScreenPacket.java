@@ -1,28 +1,20 @@
 package tech.syren_dev.mod.vwam.network;
 
-import tech.syren_dev.mod.vwam.data.ProfessionTrade;
-import tech.syren_dev.mod.vwam.data.RegistryHandler;
-import tech.syren_dev.mod.vwam.data.VillageConfiguration;
-import tech.syren_dev.mod.vwam.ui.VillagerInteractionDialog;
-import tech.syren_dev.mod.vwam.ui.VillagerTradeScreen;
-import tech.syren_dev.mod.vwam.village.VillageManager;
-import net.minecraft.client.Minecraft;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.npc.Villager;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import tech.syren_dev.mod.vwam.data.DataKeys;
+import tech.syren_dev.mod.vwam.data.ProfessionTrade;
 
 /**
  * Packet sent from server to client to open the villager interaction dialog Includes profession, trades, village name, and village stockpile data
  */
 public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
-    private static final Logger LOGGER = LoggerFactory.getLogger("VillagerWorkshopsNetwork");
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("vwam", "open_villager_trade_screen");
 
     public final int villagerEntityId;
@@ -33,12 +25,17 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
     public final CompoundTag stockpileData; // Item -> quantity mapping
     public final String statusMessage;
     public final boolean interactionLocked;
+    public final String professionTradeJson;
 
     public OpenVillagerTradeScreenPacket(int villagerEntityId, ResourceLocation villageId, String villageName, int villagerLevel, ResourceLocation professionId, CompoundTag stockpileData, String statusMessage) {
-        this(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, false);
+        this(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, false, "");
     }
 
     public OpenVillagerTradeScreenPacket(int villagerEntityId, ResourceLocation villageId, String villageName, int villagerLevel, ResourceLocation professionId, CompoundTag stockpileData, String statusMessage, boolean interactionLocked) {
+        this(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, interactionLocked, "");
+    }
+
+    public OpenVillagerTradeScreenPacket(int villagerEntityId, ResourceLocation villageId, String villageName, int villagerLevel, ResourceLocation professionId, CompoundTag stockpileData, String statusMessage, boolean interactionLocked, String professionTradeJson) {
         this.villagerEntityId = villagerEntityId;
         this.villageId = villageId;
         this.villageName = villageName;
@@ -47,6 +44,7 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
         this.stockpileData = stockpileData;
         this.statusMessage = statusMessage;
         this.interactionLocked = interactionLocked;
+        this.professionTradeJson = professionTradeJson == null ? "" : professionTradeJson;
     }
 
     public static void encode(OpenVillagerTradeScreenPacket packet, FriendlyByteBuf buf) {
@@ -58,6 +56,7 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
         buf.writeNbt(packet.stockpileData);
         buf.writeUtf(packet.statusMessage);
         buf.writeBoolean(packet.interactionLocked);
+        buf.writeUtf(packet.professionTradeJson, 1_000_000);
     }
 
     public static OpenVillagerTradeScreenPacket decode(FriendlyByteBuf buf) {
@@ -69,8 +68,9 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
         CompoundTag stockpileData = buf.readNbt();
         String statusMessage = buf.readUtf(32767);
         boolean interactionLocked = buf.readBoolean();
+        String professionTradeJson = buf.readUtf(1_000_000);
 
-        return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, interactionLocked);
+        return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, interactionLocked, professionTradeJson);
     }
 
     @Override
@@ -78,62 +78,80 @@ public class OpenVillagerTradeScreenPacket implements CustomPacketPayload {
         return new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<OpenVillagerTradeScreenPacket>(ID);
     }
 
-    public static void handle(OpenVillagerTradeScreenPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            LOGGER.debug("Client received OpenVillagerInteractionDialog packet for villager {} (profession: {}, village: {})", packet.villagerEntityId, packet.professionId, packet.villageName);
+    public Optional<ProfessionTrade> parseProfessionTrade() {
+        if (professionTradeJson == null || professionTradeJson.isBlank()) {
+            return Optional.empty();
+        }
 
-            // Get the villager entity on client side
-            Minecraft minecraft = Minecraft.getInstance();
-            if (minecraft.level == null) {
-                LOGGER.warn("No level on client!");
-                return;
+        try {
+            JsonObject json = JsonParser.parseString(professionTradeJson).getAsJsonObject();
+            return Optional.of(ProfessionTrade.fromJson(professionId, villagerLevel, json));
+        } catch (Exception ignored) {
+            return Optional.empty();
+        }
+    }
+
+    public static String serializeProfessionTrade(ProfessionTrade professionTrade) {
+        if (professionTrade == null) {
+            return "";
+        }
+
+        JsonObject root = new JsonObject();
+        JsonArray trades = new JsonArray();
+        for (ProfessionTrade.Trade trade : professionTrade.getTrades()) {
+            JsonObject obj = new JsonObject();
+            obj.addProperty(DataKeys.Trade.ID, trade.id);
+            obj.addProperty(DataKeys.Trade.ITEM, trade.item);
+            obj.addProperty(DataKeys.Trade.COUNT, trade.count);
+            obj.addProperty(DataKeys.Trade.LEVEL, trade.level);
+            if (trade.reputationBuy != null) {
+                obj.addProperty(DataKeys.Trade.REPUTATION_BUY, trade.reputationBuy);
             }
-
-            Entity entity = minecraft.level.getEntity(packet.villagerEntityId);
-            if (!(entity instanceof LivingEntity livingEntity)) {
-                LOGGER.warn("Entity {} is not a living entity!", packet.villagerEntityId);
-                return;
+            if (trade.reputationSell != null) {
+                obj.addProperty(DataKeys.Trade.REPUTATION_SELL, trade.reputationSell);
             }
-
-            // Get the profession trades from registry
-            ProfessionTrade professionTrade = RegistryHandler.getInstance().getProfessionTrade(packet.professionId, packet.villagerLevel).orElse(new ProfessionTrade(packet.professionId, packet.villagerLevel, new ProfessionTrade.Trade[0], new ProfessionTrade.ServiceOption[0]));
-
-            VillageConfiguration villageConfig = RegistryHandler.getInstance().getVillageConfiguration(packet.villageId).orElse(null);
-
-            // If no config found, create a default one
-            if (villageConfig == null) {
-                LOGGER.debug("No village configuration found for {}, creating default", packet.villageId);
-                villageConfig = new tech.syren_dev.mod.vwam.data.VillageConfiguration(packet.villageId, packet.villageName, // Use the village name from packet
-                        64, // baseStockAmount
-                        0.25f, // demandThreshold
-                        0.75f, // surplusThreshold
-                        1.5f, // demandPriceMultiplier
-                        0.5f, // surplusPriceMultiplier
-                        0.0f, // initialReputation
-                        1.0f, // maxReputation
-                        -1.0f, // minReputation
-                        0.05f, // tradeReputationGain
-                        -0.5f, // hostileThreshold
-                        0.5f, // friendlyThreshold
-                        0.1f, // tradeDiscountPerStep
-                        2.0f, // heroBuffMultiplier
-                        24, // heroBuffDurationHours
-                        160, // villageDetectionRadius
-                        true, // enable random villager names
-                        true // enable random village names
-                );
+            if (trade.outputType != null && !trade.outputType.isBlank()) {
+                obj.addProperty(DataKeys.Trade.OUTPUT_TYPE, trade.outputType);
             }
-
-            VillageManager villageManager = RegistryHandler.getVillageManager();
-
-            // Open interaction UI
-            if (minecraft.player != null) {
-                if (livingEntity instanceof Villager villager) {
-                    minecraft.setScreen(new VillagerInteractionDialog(minecraft.player, villager, professionTrade, villageManager, villageConfig, packet.villageId, packet.statusMessage, packet.interactionLocked));
-                } else {
-                    minecraft.setScreen(new VillagerTradeScreen(minecraft.player, livingEntity, professionTrade, villageManager, villageConfig, packet.villageId, packet.statusMessage));
+            if (trade.outputSpell != null && !trade.outputSpell.isBlank()) {
+                obj.addProperty(DataKeys.Trade.OUTPUT_SPELL, trade.outputSpell);
+            }
+            if (trade.outputSpellLevel > 0) {
+                obj.addProperty(DataKeys.Trade.OUTPUT_SPELL_LEVEL, trade.outputSpellLevel);
+            }
+            if (trade.outputClass != null && !trade.outputClass.isBlank()) {
+                obj.addProperty(DataKeys.Trade.OUTPUT_CLASS, trade.outputClass);
+            }
+            if (trade.outputMethod != null && !trade.outputMethod.isBlank()) {
+                obj.addProperty(DataKeys.Trade.OUTPUT_METHOD, trade.outputMethod);
+            }
+            if (trade.outputArgsJson != null && !trade.outputArgsJson.isBlank()) {
+                try {
+                    obj.add(DataKeys.Trade.OUTPUT_ARGS, JsonParser.parseString(trade.outputArgsJson).getAsJsonObject());
+                } catch (Exception ignored) {
+                    // ignore malformed args payloads in transport serialization
                 }
             }
-        });
+            trades.add(obj);
+        }
+        root.add(DataKeys.ProfessionFile.TRADES, trades);
+
+        JsonArray services = new JsonArray();
+        for (ProfessionTrade.ServiceOption service : professionTrade.getServices()) {
+            JsonObject obj = new JsonObject();
+            obj.addProperty(DataKeys.Service.TYPE, service.serviceType);
+            obj.addProperty(DataKeys.Service.PRICE, service.basePrice);
+            obj.addProperty(DataKeys.Service.COOLDOWN_HOURS, service.cooldownHours);
+            obj.addProperty(DataKeys.Service.MIN_REPUTATION, service.minReputation);
+            obj.addProperty(DataKeys.Service.MIN_LEVEL, service.minLevel);
+            obj.addProperty(DataKeys.Service.MAX_LEVEL, service.maxLevel);
+            if (service.customParams != null && service.customParams.has(DataKeys.Service.PARAMS)) {
+                obj.add(DataKeys.Service.PARAMS, service.customParams.get(DataKeys.Service.PARAMS));
+            }
+            services.add(obj);
+        }
+        root.add(DataKeys.ProfessionFile.SERVICES, services);
+
+        return root.toString();
     }
 }

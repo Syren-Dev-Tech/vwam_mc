@@ -3,6 +3,7 @@ package tech.syren_dev.mod.vwam.network;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -59,6 +60,7 @@ public class NetworkHandler {
                 buf.writeNbt(packet.stockpileData);
                 buf.writeUtf(packet.statusMessage);
                 buf.writeBoolean(packet.interactionLocked);
+                buf.writeUtf(packet.professionTradeJson, 1_000_000);
             }
 
             @Override
@@ -71,13 +73,56 @@ public class NetworkHandler {
                 CompoundTag stockpileData = buf.readNbt();
                 String statusMessage = buf.readUtf(32767);
                 boolean interactionLocked = buf.readBoolean();
-                return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, interactionLocked);
+                String professionTradeJson = buf.readUtf(1_000_000);
+                return new OpenVillagerTradeScreenPacket(villagerEntityId, villageId, villageName, villagerLevel, professionId, stockpileData, statusMessage, interactionLocked, professionTradeJson);
             }
         };
 
         var type = new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<OpenVillagerTradeScreenPacket>(OpenVillagerTradeScreenPacket.ID);
 
-        event.registrar(OpenVillagerTradeScreenPacket.ID.toString()).playToClient(type, codec, (IPayloadHandler<OpenVillagerTradeScreenPacket>) OpenVillagerTradeScreenPacket::handle);
+        IPayloadHandler<OpenVillagerTradeScreenPacket> openScreenHandler = (packet, context) -> {
+            // No-op on dedicated server; client registers a real handler below.
+        };
+        if (FMLEnvironment.dist.isClient()) {
+            openScreenHandler = tech.syren_dev.mod.vwam.client.OpenVillagerTradeScreenClientHandler::handle;
+        }
+
+        event.registrar(OpenVillagerTradeScreenPacket.ID.toString()).playToClient(type, codec, openScreenHandler);
+
+        // Register SyncUILayoutsPacket
+        StreamCodec<RegistryFriendlyByteBuf, SyncUILayoutsPacket> syncLayoutsCodec = new StreamCodec<>() {
+            private static final int MAX_XML_SIZE = 1_000_000;
+
+            @Override
+            public void encode(RegistryFriendlyByteBuf buf, SyncUILayoutsPacket packet) {
+                buf.writeInt(packet.layouts.size());
+                for (var entry : packet.layouts.entrySet()) {
+                    buf.writeResourceLocation(entry.getKey());
+                    buf.writeUtf(entry.getValue(), MAX_XML_SIZE);
+                }
+            }
+
+            @Override
+            public SyncUILayoutsPacket decode(RegistryFriendlyByteBuf buf) {
+                int size = buf.readInt();
+                java.util.Map<ResourceLocation, String> layouts = new java.util.HashMap<>(Math.max(0, size));
+                for (int i = 0; i < size; i++) {
+                    ResourceLocation id = buf.readResourceLocation();
+                    String xml = buf.readUtf(MAX_XML_SIZE);
+                    layouts.put(id, xml);
+                }
+                return new SyncUILayoutsPacket(layouts);
+            }
+        };
+
+        IPayloadHandler<SyncUILayoutsPacket> syncLayoutsHandler = (packet, context) -> {
+            // No-op on dedicated server; client registers a real handler below.
+        };
+        if (FMLEnvironment.dist.isClient()) {
+            syncLayoutsHandler = tech.syren_dev.mod.vwam.client.SyncUILayoutsClientHandler::handle;
+        }
+
+        event.registrar(SyncUILayoutsPacket.ID.toString()).playToClient(SyncUILayoutsPacket.TYPE, syncLayoutsCodec, syncLayoutsHandler);
 
         // Register CloseVillagerTradeScreenPacket
         StreamCodec<RegistryFriendlyByteBuf, CloseVillagerTradeScreenPacket> closeCodec = StreamCodec.composite(ByteBufCodecs.INT, packet -> packet.villagerEntityId, CloseVillagerTradeScreenPacket::new);

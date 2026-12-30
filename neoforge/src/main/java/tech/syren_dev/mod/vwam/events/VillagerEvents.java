@@ -500,9 +500,24 @@ public class VillagerEvents {
                 LOGGER.debug("Village {} stockpile has {} items", villageId, allItems.size());
             }
 
+            ProfessionTrade professionTradeSnapshot = RegistryHandler.getInstance().getProfessionTrade(professionId, villagerLevel)
+                    .orElse(new ProfessionTrade(professionId, villagerLevel, new ProfessionTrade.Trade[0], new ProfessionTrade.ServiceOption[0]));
+
+            // Sync XML UI layouts first so client screens use server datapack definitions.
+            tech.syren_dev.mod.vwam.network.UILayoutSyncManager.syncToPlayer(serverPlayer);
+
             // Send packet to open the trade screen on client
             LOGGER.debug("Opening trade menu for player {}", serverPlayer.getName().getString());
-            OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(villager.getId(), villageId, villageName, villagerLevel, professionId, stockpileData, interactionStatus, interactionLocked);
+            OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(
+                    villager.getId(),
+                    villageId,
+                    villageName,
+                    villagerLevel,
+                    professionId,
+                    stockpileData,
+                    interactionStatus,
+                    interactionLocked,
+                    OpenVillagerTradeScreenPacket.serializeProfessionTrade(professionTradeSnapshot));
             serverPlayer.connection.send(packet);
             LOGGER.debug("Successfully sent trade menu packet for villager {} (profession: {})", villager.getId(), professionId);
 
@@ -738,7 +753,17 @@ public class VillagerEvents {
             }
         }
 
-        OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(merchant.getId(), villageId, villageConfig.getDisplayName(), merchantLevel, activeProfessionId, stockpileData, buildMerchantStatusMessage(merchant, activeProfessionId));
+        tech.syren_dev.mod.vwam.network.UILayoutSyncManager.syncToPlayer(serverPlayer);
+        OpenVillagerTradeScreenPacket packet = new OpenVillagerTradeScreenPacket(
+                merchant.getId(),
+                villageId,
+                villageConfig.getDisplayName(),
+                merchantLevel,
+                activeProfessionId,
+                stockpileData,
+                buildMerchantStatusMessage(merchant, activeProfessionId),
+                false,
+                OpenVillagerTradeScreenPacket.serializeProfessionTrade(professionTrade));
         serverPlayer.connection.send(packet);
         event.setCanceled(true);
         return true;
